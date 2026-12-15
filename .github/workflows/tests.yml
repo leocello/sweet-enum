@@ -13,24 +13,30 @@ permissions:
   contents: read
 
 jobs:
+  # Dev tooling (Pint) only runs on PHP versions that still receive support.
   lint:
-    name: Lint (Pint)
+    name: Lint (Pint) - PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.3', '8.4', '8.5']
     steps:
       - uses: actions/checkout@v4
 
       - uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: ${{ matrix.php }}
           tools: composer:v2
           coverage: none
 
       - name: Install dependencies
-        run: composer install --prefer-dist --no-progress
+        run: composer update --prefer-dist --no-progress
 
       - name: Run Pint
         run: vendor/bin/pint --test
 
+  # Tests of the delivered code run on every PHP version the package declares support for.
   tests:
     name: PHP ${{ matrix.php }}
     runs-on: ubuntu-latest
@@ -62,6 +68,10 @@ jobs:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: composer-${{ matrix.php }}-${{ hashFiles('composer.json') }}
           restore-keys: composer-${{ matrix.php }}-
+
+      # Dev tooling (Pint) is not needed here and doesn't support every PHP version.
+      - name: Remove dev tooling
+        run: composer remove laravel/pint --dev --no-update
 
       - name: Install dependencies
         run: composer update --prefer-dist --no-progress ${{ matrix.experimental && '--ignore-platform-req=php+' || '' }}
