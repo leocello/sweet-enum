@@ -1,0 +1,19 @@
+---
+paths:
+  - "src/**/*.php"
+  - "README.md"
+  - "resources/boost/**"
+---
+
+# Public API changes
+
+The public surface: `SweetEnum` trait methods, `SweetEnumContract` constants, `SweetCase` constructor params, `SweetCaseClass`, `SweetFields` cases.
+
+When changing it:
+
+1. Add/adjust tests in `tests/`.
+2. Update `README.md`.
+3. Update `resources/boost/skills/sweet-enum-development/SKILL.md` (consumer skill) so examples stay consistent with the code.
+4. Don't remove deprecated `FIELDS_*` constants or change their output in a minor release; mark replacements with `@deprecated - please use ...` as already done.
+5. Avoid generic new trait method names (`get`, `value`, `label`, ...): real methods win over `__call`, so they would shadow user-defined `#[SweetCase(...)]` custom properties.
+6. Roadmap (TODO in `src/SweetEnum.php`): `filter()`, `find()`, `sort()`.
