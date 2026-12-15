@@ -1,21 +1,25 @@
 <?php
 
 use Leocello\SweetEnum\Examples\Animal\Animal;
+use Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass;
+use Leocello\SweetEnum\Examples\Animal\AnimalDogCaseClass;
+use Leocello\SweetEnum\Examples\Animal\AnimalMouseCaseClass;
+use Leocello\SweetEnum\Examples\Animal\AnimalRatCaseClass;
 use Leocello\SweetEnum\SweetFields;
 
 describe('Access options', function () {
     it('can get the case related class name', function () {
-        expect(Animal::Dog->getClassName())->toBe(\Leocello\SweetEnum\Examples\Animal\AnimalDogCaseClass::class)
-            ->and(Animal::Cat->getClassName())->toBe(\Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass::class)
-            ->and(Animal::Mouse->getClassName())->toBe(\Leocello\SweetEnum\Examples\Animal\AnimalMouseCaseClass::class)
-            ->and(Animal::Rat->getClassName())->toBe(\Leocello\SweetEnum\Examples\Animal\AnimalRatCaseClass::class);
+        expect(Animal::Dog->getClassName())->toBe(AnimalDogCaseClass::class)
+            ->and(Animal::Cat->getClassName())->toBe(AnimalCatCaseClass::class)
+            ->and(Animal::Mouse->getClassName())->toBe(AnimalMouseCaseClass::class)
+            ->and(Animal::Rat->getClassName())->toBe(AnimalRatCaseClass::class);
     });
 
     it('can get the case related class instance', function () {
-        expect(Animal::Dog->getClassInstance())->toBeInstanceOf(\Leocello\SweetEnum\Examples\Animal\AnimalDogCaseClass::class)
-            ->and(Animal::Cat->getClassInstance())->toBeInstanceOf(\Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass::class)
-            ->and(Animal::Mouse->getClassInstance())->toBeInstanceOf(\Leocello\SweetEnum\Examples\Animal\AnimalMouseCaseClass::class)
-            ->and(Animal::Rat->getClassInstance())->toBeInstanceOf(\Leocello\SweetEnum\Examples\Animal\AnimalRatCaseClass::class);
+        expect(Animal::Dog->getClassInstance())->toBeInstanceOf(AnimalDogCaseClass::class)
+            ->and(Animal::Cat->getClassInstance())->toBeInstanceOf(AnimalCatCaseClass::class)
+            ->and(Animal::Mouse->getClassInstance())->toBeInstanceOf(AnimalMouseCaseClass::class)
+            ->and(Animal::Rat->getClassInstance())->toBeInstanceOf(AnimalRatCaseClass::class);
     });
 
     it('can access case classes functionality directly from enum case', function () {

@@ -94,7 +94,7 @@ trait SweetEnum
         return $this->getEnumCaseAttribute()->isOn;
     }
 
-    //---
+    // ---
 
     /**
      * Checks if case has a case class associated
@@ -126,7 +126,7 @@ trait SweetEnum
         return new $class($this);
     }
 
-    //---
+    // ---
 
     /**
      * Returns the enum case info as an array with the fields or fields type passed
@@ -258,7 +258,7 @@ trait SweetEnum
         }
     }
 
-    //---
+    // ---
 
     /**
      * Returns all enum's cases (similar to ::cases() but with the ability to control by status - only active by default)
@@ -312,7 +312,7 @@ trait SweetEnum
         return $cases[rand(0, count($cases) - 1)];
     }
 
-    //---
+    // ---
 
     /**
      * Return an array of computed fields for passed case
@@ -370,12 +370,12 @@ trait SweetEnum
         return $reduced;
     }
 
-    /// TODO - desired methods:
-    ///  - filter() -> to return all cases based on callback
-    ///  - find() -> to return the first case found based on callback
-    ///  - sort() -> to sort array of cases based on given field or callback
+    // TODO - desired methods:
+    //  - filter() -> to return all cases based on callback
+    //  - find() -> to return the first case found based on callback
+    //  - sort() -> to sort array of cases based on given field or callback
 
-    //---
+    // ---
 
     private function getEnumCaseAttribute(): ?SweetCase
     {
@@ -390,7 +390,7 @@ trait SweetEnum
         static $attributes;
 
         if (! isset($attributes)) {
-            $attributes = new \SplObjectStorage();
+            $attributes = new \SplObjectStorage;
 
             foreach ((new \ReflectionEnum(static::class))->getCases() as $rCase) {
                 if (null === $rAttr = $rCase->getAttributes(SweetCase::class)[0] ?? null) {
@@ -412,7 +412,7 @@ trait SweetEnum
         static $extras;
 
         if (! isset($extras)) {
-            $extras = new \SplObjectStorage();
+            $extras = new \SplObjectStorage;
 
             foreach (static::cases() as $case) {
                 $extras[$case] = $case->getEnumCaseAttribute()?->custom;
