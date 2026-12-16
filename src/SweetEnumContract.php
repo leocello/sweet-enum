@@ -3,9 +3,13 @@
 namespace Leocello\SweetEnum;
 
 /**
+ * Cases are read-only `ArrayAccess`: `$case['title']` reads any property (also used by Laravel's `data_get()`)
+ *
  * @mixin \BackedEnum
+ *
+ * @extends \ArrayAccess<string, mixed>
  */
-interface SweetEnumContract
+interface SweetEnumContract extends \ArrayAccess
 {
     /**
      * @var static|null

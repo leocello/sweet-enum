@@ -26,6 +26,7 @@ spl_autoload_register(function (string $class): void {
     }
 });
 
+use Illuminate\Support\Collection;
 use Leocello\SweetEnum\Examples\Animal\Animal;
 use Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass;
 use Leocello\SweetEnum\Examples\Color\Color;
@@ -136,6 +137,20 @@ check('getRandomCase without cases throws', fn () => throws(InvalidArgumentExcep
 check('getCasesFromIds int-backed', fn () => Size::getCasesFromIds(['abc', 2]) === [Size::Medium]);
 check('sort by enum field', fn () => Status::sort('color') === [Status::Active, Status::Inactive] && Status::sort('color', SORT_DESC) === [Status::Inactive, Status::Active]);
 check('is with non-case throws', fn () => throws(InvalidArgumentException::class, fn () => Color::Red->is(['red'])));
+
+// Without illuminate/collections (never installed here)
+check('illuminate/collections not loaded', fn () => ! class_exists(Collection::class));
+check('collect() throws LogicException', fn () => throws(LogicException::class, fn () => Color::collect()));
+check('array access', fn () => Color::Red['hex'] === '#FF0000' && Color::Red['title'] === 'Red color' && Color::Red['unknown'] === null && isset(Color::Red['rgb']));
+check('array access read-only', fn () => throws(LogicException::class, function () {
+    $case = Color::Red;
+    $case['hex'] = 'x';
+}));
+check('iterable arguments', fn () => Color::getCasesFromIds(new ArrayIterator(['blue', 'red'])) === [Color::Red, Color::Blue]
+    && Color::getIdsFromCases((function () {
+        yield Color::Blue;
+    })()) === ['blue']
+    && Color::Red->is(new ArrayIterator([Color::Red])));
 
 if ($failures) {
     fwrite(STDERR, sprintf("FAILED %d/%d checks on PHP %s:\n - %s\n", count($failures), $total, PHP_VERSION, implode("\n - ", $failures)));
