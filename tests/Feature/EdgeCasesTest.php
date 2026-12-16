@@ -4,6 +4,7 @@ use Leocello\SweetEnum\Examples\Color\Color;
 use Leocello\SweetEnum\Examples\Plan\Plan;
 use Leocello\SweetEnum\Examples\Size\Size;
 use Leocello\SweetEnum\Examples\Status\Status;
+use Leocello\SweetEnum\SweetEnumContract;
 use Leocello\SweetEnum\SweetFields;
 
 describe('Cases without the SweetCase attribute', function () {
@@ -20,14 +21,13 @@ describe('Cases without the SweetCase attribute', function () {
     });
 
     it('can be converted to array', function () {
-        $sweet = ['id' => '3', 'title' => 'Large', 'shortLabel' => ''];
+        $sweet = ['id' => 3, 'title' => 'Large', 'shortLabel' => ''];
 
         expect(Size::Large->toArray(SweetFields::Sweet))->toBe($sweet)
-            ->and(Size::Large->toArray(Size::FIELDS_SWEET))->toBe($sweet)
             ->and(Size::Large->toArray(SweetFields::Full))->toBe([
                 'isOn' => true,
                 'value' => 3,
-                'id' => '3',
+                'id' => 3,
                 'name' => 'Large',
                 'title' => 'Large',
                 'shortLabel' => '',
@@ -61,7 +61,41 @@ describe('getRandomCase()', function () {
 describe('Int-backed enums', function () {
     it('gets cases from IDs, ignoring IDs of the wrong type', function () {
         expect(Size::getCasesFromIds(['abc', 2, '1']))->toBe([Size::Small, Size::Medium])
-            ->and(Size::getIdsFromCases([Size::Large, Size::Small]))->toBe(['1', '3']);
+            ->and(Size::getIdsFromCases([Size::Large, Size::Small]))->toBe([1, 3]);
+    });
+});
+
+describe('Int-backed enums support', function () {
+    it('uses the integer value as ID', function () {
+        expect(Size::Medium->id())->toBe(2)
+            ->and(Size::Medium->toArray())->toBe(['id' => 2, 'title' => 'Medium size'])
+            ->and(Size::Medium['id'])->toBe(2);
+    });
+
+    it('keys collection results by the integer ID', function () {
+        expect(Size::map(fn (Size $size) => $size->title()))->toBe([1 => 'Small', 2 => 'Medium size', 3 => 'Large'])
+            ->and(array_keys(Size::getCasesInfo()))->toBe([1, 2, 3]);
+    });
+
+    it('filters, finds and sorts by ID', function () {
+        expect(Size::filter('id', 2))->toBe([Size::Medium])
+            ->and(Size::find('value', 3))->toBe(Size::Large)
+            ->and(Size::sort('id', SORT_DESC))->toBe([Size::Large, Size::Medium, Size::Small]);
+    });
+
+    it('accepts numeric string IDs (e.g. from a request)', function () {
+        expect(Size::getCasesFromIds(['3', '1']))->toBe([Size::Small, Size::Large]);
+    });
+
+    it('compares cases', function () {
+        expect(Size::Small->is(Size::Small))->toBeTrue()
+            ->and(Size::Small->is([Size::Medium, Size::Large]))->toBeFalse();
+    });
+});
+
+describe('SweetEnumContract', function () {
+    it('can only be implemented by backed enums', function () {
+        expect(is_subclass_of(SweetEnumContract::class, BackedEnum::class))->toBeTrue();
     });
 });
 

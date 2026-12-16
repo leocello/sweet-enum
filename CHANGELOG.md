@@ -12,7 +12,10 @@
 - [FEAT] Add `AsSweetEnumCollection` Eloquent cast (optional, requires `illuminate/database`)
 - [FEAT] Read-only array access on cases (`$case['title']`), also used by `data_get()`
 - [FEAT] `getCasesFromIds()`, `getIdsFromCases()` and `is()` accept any iterable
-- [BREAKING] `SweetEnumContract` extends `\ArrayAccess`
+- [BREAKING] `SweetEnumContract` extends `\ArrayAccess` and `\BackedEnum`
+- [BREAKING] Remove deprecated `FIELDS_*` constants (use `SweetFields`)
+- [BREAKING] `id()` returns the backed value as is (`int` for int-backed enums)
+- [BREAKING] `getClassInstance()` returns one instance per case
 - [FIX] Cases without `#[SweetCase]` use default values instead of breaking the enum
 - [FIX] Computed fields reading a property missing on a case no longer recurse endlessly
 - [FIX] Non-public case class methods no longer shadow custom properties
@@ -20,11 +23,16 @@
 - [FIX] `getCasesFromIds()` ignores IDs of the wrong type on int-backed enums
 - [FIX] `sort()` compares fields holding enum cases by their value
 - [FIX] `is()` throws `\InvalidArgumentException` for values that aren't enum cases
+- [FIX] `toArray(['value'])` returns the backed value
+- [PERF] Cache case class instances and method reflection
 - [DOCS] Document new collection methods in README and Boost skill
 - [DOCS] Add contributor guidance (`CLAUDE.md`, `.claude/`)
-- [DOCS] Add CHANGELOG
+- [DOCS] Add CHANGELOG and UPGRADE guide
+- [DOCS] Add requirements to README
 - [CHORE] Add CI workflow running Pint and tests on PHP 8.1 to 8.5
 - [CHORE] Add dependency-free smoke test for PHP 8.1
+- [CHORE] Add PHPStan (level 8) to CI
+- [CHORE] Add Packagist keywords and links
 - [CHORE] Alias `dev-main` as `1.0.x-dev`
 - [CHORE] Update `composer.lock`
 - [FIX] Fix Pint style issues

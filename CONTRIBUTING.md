@@ -27,3 +27,15 @@ Same as tests, there is a composer script to make it easier. So just run:
 ```shell
 composer lint
 ```
+
+## Static analysis
+
+`SweetEnum` uses [PHPStan](https://phpstan.org) (level 8). Run it before placing a pull request:
+
+```shell
+composer analyse
+```
+
+## PHP 8.1 smoke test
+
+CI runs `php tests/smoke.php` on PHP 8.1 without any dependency installed (it also checks the package works without Laravel). If you add something that must work without Laravel, add a check there too.

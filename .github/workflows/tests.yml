@@ -36,6 +36,24 @@ jobs:
       - name: Run Pint
         run: vendor/bin/pint --test
 
+  static-analysis:
+    name: Static analysis (PHPStan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer:v2
+          coverage: none
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-progress
+
+      - name: Run PHPStan
+        run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
+
   # Tests of the delivered code run on every PHP version the package declares support for.
   tests:
     name: PHP ${{ matrix.php }}

@@ -4,6 +4,7 @@ namespace Leocello\SweetEnum\Casts;
 
 use Illuminate\Contracts\Database\Eloquent\Castable;
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Database\Eloquent\Model;
 use Leocello\SweetEnum\SweetEnumCollection;
 use Leocello\SweetEnum\SweetEnumContract;
 use Leocello\SweetEnum\SweetOrder;
@@ -42,6 +43,13 @@ class AsSweetEnumCollection implements Castable
                 //
             }
 
+            /**
+             * @param  Model  $model
+             * @param  string  $key
+             * @param  mixed  $value
+             * @param  array<string, mixed>  $attributes
+             * @return SweetEnumCollection<int, SweetEnumContract>|null
+             */
             public function get($model, $key, $value, $attributes)
             {
                 if (! isset($attributes[$key])) {
@@ -57,12 +65,25 @@ class AsSweetEnumCollection implements Castable
                 return SweetEnumCollection::fromIds($this->enumClass, $data, SweetOrder::Given);
             }
 
+            /**
+             * @param  Model  $model
+             * @param  string  $key
+             * @param  mixed  $value
+             * @param  array<string, mixed>  $attributes
+             * @return array<string, string|false|null>
+             */
             public function set($model, $key, $value, $attributes)
             {
                 return [$key => is_null($value) ? null : json_encode($this->storableValues($value))];
             }
 
-            public function serialize($model, string $key, $value, array $attributes)
+            /**
+             * @param  Model  $model
+             * @param  mixed  $value
+             * @param  array<string, mixed>  $attributes
+             * @return array<int, string|int>|null
+             */
+            public function serialize($model, string $key, $value, array $attributes): ?array
             {
                 return is_null($value) ? null : $this->storableValues($value);
             }

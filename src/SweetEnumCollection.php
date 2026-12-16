@@ -17,6 +17,8 @@ use Illuminate\Support\Collection;
  * @template TCase of SweetEnumContract
  *
  * @extends Collection<TKey, TCase>
+ *
+ * @phpstan-consistent-constructor
  */
 class SweetEnumCollection extends Collection
 {
@@ -43,21 +45,22 @@ class SweetEnumCollection extends Collection
     /**
      * Returns the IDs of the cases
      *
-     * @return Collection<int, string>
+     * @return Collection<int, string|int>
      */
     public function ids(): Collection
     {
         $this->sweetEnumClass();
 
-        return $this->toBase()->map(fn (SweetEnumContract $case): string => $case->id())->values();
+        return $this->toBase()->map(fn (SweetEnumContract $case): string|int => $case->id())->values();
     }
 
     /**
      * Returns the info of each case, keyed by ID (like `getCasesInfo()`)
      *
-     * @return Collection<string, array>
+     * @param  SweetFields|array<int, string>  $fields
+     * @return Collection<array-key, array<string, mixed>>
      */
-    public function toInfo(SweetFields|array|string $fields = SweetFields::Basic): Collection
+    public function toInfo(SweetFields|array $fields = SweetFields::Basic): Collection
     {
         $this->sweetEnumClass();
 
@@ -114,7 +117,7 @@ class SweetEnumCollection extends Collection
             return $this->sort($descending ? fn ($a, $b): int => $orderBy($b, $a) : $orderBy)->values();
         }
 
-        return $this->sortBy(fn (SweetEnumContract $case): mixed => static::sweetComparableValue($case[$orderBy]), SORT_REGULAR, $descending)
+        return $this->sortBy(fn (SweetEnumContract $case): mixed => self::sweetComparableValue($case[$orderBy]), SORT_REGULAR, $descending)
             ->values();
     }
 
@@ -150,6 +153,10 @@ class SweetEnumCollection extends Collection
 
     // --- Results that are no longer cases: base collections (same overrides as Eloquent collections)
 
+    /**
+     * @param  callable(TCase, TKey): mixed  $callback
+     * @return Collection<TKey, mixed>
+     */
     public function map(callable $callback)
     {
         $result = parent::map($callback);
@@ -157,6 +164,10 @@ class SweetEnumCollection extends Collection
         return $result->contains(fn ($item): bool => ! $item instanceof SweetEnumContract) ? $result->toBase() : $result;
     }
 
+    /**
+     * @param  callable(TCase, TKey): array<array-key, mixed>  $callback
+     * @return Collection<array-key, mixed>
+     */
     public function mapWithKeys(callable $callback)
     {
         $result = parent::mapWithKeys($callback);
@@ -164,48 +175,88 @@ class SweetEnumCollection extends Collection
         return $result->contains(fn ($item): bool => ! $item instanceof SweetEnumContract) ? $result->toBase() : $result;
     }
 
+    /**
+     * @param  (callable(TCase, TKey): array-key)|string|null  $countBy
+     * @return Collection<array-key, int>
+     */
     public function countBy($countBy = null)
     {
         return $this->toBase()->countBy($countBy);
     }
 
+    /**
+     * @return Collection<int, mixed>
+     */
     public function collapse()
     {
         return $this->toBase()->collapse();
     }
 
-    public function flatten($depth = INF)
+    /**
+     * @param  int  $depth
+     * @return Collection<int, mixed>
+     */
+    public function flatten($depth = INF) // @phpstan-ignore parameter.defaultValue (same signature as Laravel's)
     {
         return $this->toBase()->flatten($depth);
     }
 
+    /**
+     * @return Collection<array-key, TKey>
+     */
     public function flip()
     {
+        // @phpstan-ignore return.type (cases can't be keys: only meaningful once mapped to other values)
         return $this->toBase()->flip();
     }
 
+    /**
+     * @return Collection<int, TKey>
+     */
     public function keys()
     {
         return $this->toBase()->keys();
     }
 
+    /**
+     * @param  int  $size
+     * @param  mixed  $value
+     * @return Collection<int, mixed>
+     */
     public function pad($size, $value)
     {
         return $this->toBase()->pad($size, $value);
     }
 
+    /**
+     * @param  (callable(TCase, TKey): bool)|string  $key
+     * @param  mixed  $operator
+     * @param  mixed  $value
+     * @return Collection<int, SweetEnumCollection<array-key, TCase>>
+     */
     public function partition($key, $operator = null, $value = null)
     {
+        // @phpstan-ignore return.type (Laravel's PHPDoc types the inner collections' keys as int<0, 1>)
         return parent::partition(...func_get_args())->toBase();
     }
 
+    /**
+     * @param  string|array<array-key, string>|int|null  $value
+     * @param  string|null  $key
+     * @return Collection<array-key, mixed>
+     */
     public function pluck($value, $key = null)
     {
         return $this->toBase()->pluck($value, $key);
     }
 
+    /**
+     * @param  mixed  ...$items
+     * @return Collection<int, Collection<int, mixed>>
+     */
     public function zip($items)
     {
+        // @phpstan-ignore argument.templateType (same as Eloquent collections: items are passed through)
         return $this->toBase()->zip(...func_get_args());
     }
 
@@ -221,7 +272,7 @@ class SweetEnumCollection extends Collection
         $enumClass = null;
 
         foreach ($this->items as $item) {
-            if (! $item instanceof SweetEnumContract || ! $item instanceof \UnitEnum) {
+            if (! $item instanceof SweetEnumContract) {
                 throw new \InvalidArgumentException('The collection must only contain SweetEnum cases');
             }
 

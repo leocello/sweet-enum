@@ -45,4 +45,10 @@ describe('Access options', function () {
             'squeak' => 'Sorry, a sheep cannot squeak',
         ]);
     });
+
+    it('returns one case class instance per case', function () {
+        expect(Animal::Cat->getClassInstance())->toBe(Animal::Cat->getClassInstance())
+            ->and(Animal::Cat->getClassInstance())->not()->toBe(Animal::Dog->getClassInstance())
+            ->and(Animal::Sheep->getClassInstance())->not()->toBe(Animal::Mouse->getClassInstance());
+    });
 });

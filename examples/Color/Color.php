@@ -8,7 +8,7 @@ use Leocello\SweetEnum\SweetEnumContract;
 
 /**
  * @method string hex()
- * @method array rgb()
+ * @method array<int, int> rgb()
  */
 enum Color: string implements SweetEnumContract
 {
@@ -53,6 +53,9 @@ enum Color: string implements SweetEnumContract
     )]
     case Yellow = 'yellow';
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function getComputedFields(): array
     {
         return [
@@ -60,11 +63,18 @@ enum Color: string implements SweetEnumContract
         ];
     }
 
+    /**
+     * @return array<int, int>
+     */
     protected function getRgb(): array
     {
+        /** @var array<int, int> */
         return sscanf($this->hex(), '#%02x%02x%02x');
     }
 
+    /**
+     * @return array<int, float>
+     */
     public function cmyk(): array
     {
         [$r, $g, $b] = $this->getRgb();

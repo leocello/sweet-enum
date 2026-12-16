@@ -55,7 +55,7 @@ describe('SweetEnumCollection methods', function () {
         expect(Color::collect()->ids())->toBeInstanceOf(Collection::class)
             ->and(Color::collect()->ids())->not()->toBeInstanceOf(SweetEnumCollection::class)
             ->and(Color::collect()->ids()->all())->toBe(['white', 'black', 'red', 'green', 'blue'])
-            ->and(Size::collect()->ids()->all())->toBe(['1', '2', '3']);
+            ->and(Size::collect()->ids()->all())->toBe([1, 2, 3]);
     });
 
     it('returns the info keyed by ID, like getCasesInfo()', function () {
@@ -96,6 +96,7 @@ describe('SweetEnumCollection methods', function () {
             ->and($colors->containsCase(Color::White))->toBeFalse()
             ->and($colors->containsCase('nope'))->toBeFalse()
             ->and(Size::collect()->containsCase(2))->toBeTrue()
+            ->and(Size::collect()->containsCase('2'))->toBeTrue()
             ->and(Size::collect()->containsCase('abc'))->toBeFalse()
             ->and((new SweetEnumCollection)->containsCase('red'))->toBeFalse()
             ->and(fn () => $colors->containsCase(Animal::Dog))->toThrow(InvalidArgumentException::class);
