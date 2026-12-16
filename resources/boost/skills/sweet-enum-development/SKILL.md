@@ -24,6 +24,7 @@ Every SweetEnum must:
 use Leocello\SweetEnum\SweetCase;
 use Leocello\SweetEnum\SweetEnum;
 use Leocello\SweetEnum\SweetEnumContract;
+use Leocello\SweetEnum\SweetOrder; // only needed for getCasesFromIds / getIdsFromCases ordering
 
 /**
  * @method string color()
@@ -95,6 +96,12 @@ Status::getCases(false);           // all cases including inactive
 Status::getCasesInfo();                      // [['id'=>..., 'title'=>...], ...]
 Status::getCasesInfo(SweetFields::Full);     // full info per case
 Status::getCasesInfo(['id', 'color']);       // custom field selection
+
+Status::getCasesFromIds(['inactive', 'active']);                    // [Status::Active, Status::Inactive] (enum order)
+Status::getCasesFromIds(['inactive', 'active'], SweetOrder::Given); // [Status::Inactive, Status::Active]
+Status::getIdsFromCases([Status::Inactive, Status::Active]);        // ['active', 'inactive']
+// $orderBy also accepts a field name or a usort-style callback; then SORT_ASC / SORT_DESC.
+// Unknown IDs are ignored, duplicates removed, inactive cases included.
 
 Status::getDefaultCase();          // the DEFAULT case (or first)
 Status::getRandomCase();           // a random active case
@@ -214,15 +221,35 @@ Status::foreach(function (Status $case) {
 // map – returns array keyed by case id
 $labels = Status::map(fn (Status $case) => $case->title());
 
-// reduce – accumulates a value across cases
+// reduce – accumulates a value across cases, starting from $initial (default null)
 $csv = Status::reduce(function (?string $carry, Status $case) {
     return ($carry ? $carry . ',' : '') . $case->id();
 });
+$count = Status::reduce(fn (int $carry, Status $case) => $carry + 1, 0);
 
-// Pass false as second argument to include inactive cases in any collection method
+// filter – list of cases matching a callback, or whose field === value
+$warm = Status::filter(fn (Status $case) => in_array($case->color(), ['red', 'orange'], true));
+$green = Status::filter('color', 'green');
+
+// find – first matching case or null (same arguments as filter)
+$case = Status::find('color', 'green'); // Status::Active
+
+// sort – usort-style callback, or field name + SORT_ASC / SORT_DESC
+$sorted = Status::sort('title');
+$sorted = Status::sort('title', SORT_DESC);
+$sorted = Status::sort(fn (Status $a, Status $b) => $a->id() <=> $b->id());
+
+// Field names are called as methods on each case ('value' reads the backed value).
+
+// Pass false as second argument to include inactive cases in foreach / map
 Status::foreach(fn ($c) => ..., false);
 Status::map(fn ($c) => ..., false);
-Status::reduce(fn ($carry, $c) => ..., false);
+
+// reduce / filter / find / sort take another second argument: use the named argument
+Status::reduce(fn ($carry, $c) => ..., onlyActive: false);
+Status::filter(fn ($c) => ..., onlyActive: false);
+Status::find('color', 'red', onlyActive: false); // Status::Inactive (inactive)
+Status::sort('title', onlyActive: false);
 ```
 
 ## Common patterns

@@ -352,16 +352,17 @@ trait SweetEnum
     }
 
     /**
-     * Reduces based on enum cases and callback given (default: only actives)
+     * Reduces based on enum cases and callback given, starting from the initial value (default: only actives)
      *
      * @template T
      *
-     * @param  \Closure(T|null $reduced, static $case):T  $callback
+     * @param  \Closure(T $reduced, static $case):T  $callback
+     * @param  T  $initial
      * @return T
      */
-    public static function reduce(\Closure $callback, bool $onlyActive = true): mixed
+    public static function reduce(\Closure $callback, mixed $initial = null, bool $onlyActive = true): mixed
     {
-        $reduced = null;
+        $reduced = $initial;
 
         foreach (static::getCases($onlyActive) as $case) {
             $reduced = $callback($reduced, $case);
@@ -370,10 +371,188 @@ trait SweetEnum
         return $reduced;
     }
 
-    // TODO - desired methods:
-    //  - filter() -> to return all cases based on callback
-    //  - find() -> to return the first case found based on callback
-    //  - sort() -> to sort array of cases based on given field or callback
+    /**
+     * Returns the cases matching the callback, or whose field equals (`===`) the value given (default: only actives)
+     *
+     * @param  (\Closure(static $case):bool)|string  $by  callback or field name (called as a method on each case)
+     * @param  mixed  $value  value to compare the field with (ignored when `$by` is a callback)
+     * @return array<int, static>
+     */
+    public static function filter(\Closure|string $by, mixed $value = null, bool $onlyActive = true): array
+    {
+        return array_values(array_filter(static::getCases($onlyActive), static::sweetCaseMatcher($by, $value)));
+    }
+
+    /**
+     * Returns the first case matching the callback, or whose field equals (`===`) the value given, otherwise `null`
+     * (default: only actives)
+     *
+     * @param  (\Closure(static $case):bool)|string  $by  callback or field name (called as a method on each case)
+     * @param  mixed  $value  value to compare the field with (ignored when `$by` is a callback)
+     */
+    public static function find(\Closure|string $by, mixed $value = null, bool $onlyActive = true): ?static
+    {
+        $matcher = static::sweetCaseMatcher($by, $value);
+
+        foreach (static::getCases($onlyActive) as $case) {
+            if ($matcher($case)) {
+                return $case;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Returns the cases sorted by the comparison callback (as in `usort()`) or by a field name (default: only actives)
+     *
+     * @param  (\Closure(static $a, static $b):int)|string  $by  comparison callback or field name (called as a method on each case)
+     * @param  int  $direction  `SORT_ASC` or `SORT_DESC` (`SORT_DESC` reverses the comparison callback too)
+     * @return array<int, static>
+     */
+    public static function sort(\Closure|string $by, int $direction = SORT_ASC, bool $onlyActive = true): array
+    {
+        return static::sweetSortCases(static::getCases($onlyActive), $by, $direction);
+    }
+
+    /**
+     * Returns the cases matching the IDs given (unknown IDs are ignored, duplicates returned once)
+     *
+     * @param  array<int, string|int>  $ids
+     * @param  SweetOrder|(\Closure(static $a, static $b):int)|string  $orderBy  enum declaration order, order of the IDs given,
+     *                                                                           comparison callback or field name
+     * @param  int  $direction  `SORT_ASC` or `SORT_DESC`
+     * @return array<int, static>
+     */
+    public static function getCasesFromIds(array $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
+    {
+        $cases = [];
+
+        foreach ($ids as $id) {
+            if (! is_string($id) && ! is_int($id)) {
+                throw new \InvalidArgumentException('IDs must be strings or integers');
+            }
+
+            $case = static::tryFrom($id);
+
+            if (! is_null($case) && ! in_array($case, $cases, true)) {
+                $cases[] = $case;
+            }
+        }
+
+        return static::sweetOrderCases($cases, $orderBy, $direction);
+    }
+
+    /**
+     * Returns the IDs of the cases given (duplicates returned once)
+     *
+     * @param  array<int, static>  $cases
+     * @param  SweetOrder|(\Closure(static $a, static $b):int)|string  $orderBy  enum declaration order, order of the cases given,
+     *                                                                           comparison callback or field name
+     * @param  int  $direction  `SORT_ASC` or `SORT_DESC`
+     * @return array<int, string>
+     */
+    public static function getIdsFromCases(array $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
+    {
+        $unique = [];
+
+        foreach ($cases as $case) {
+            if (! $case instanceof static) {
+                throw new \InvalidArgumentException('Invalid enum case type');
+            }
+
+            if (! in_array($case, $unique, true)) {
+                $unique[] = $case;
+            }
+        }
+
+        return array_map(
+            fn (self $case): string => $case->id(),
+            static::sweetOrderCases($unique, $orderBy, $direction),
+        );
+    }
+
+    // ---
+
+    /**
+     * @return \Closure(static $case):bool
+     */
+    private static function sweetCaseMatcher(\Closure|string $by, mixed $value): \Closure
+    {
+        if ($by instanceof \Closure) {
+            return fn (self $case): bool => (bool) $by($case);
+        }
+
+        static::sweetAssertFieldName($by);
+
+        return fn (self $case): bool => $case->sweetFieldValue($by) === $value;
+    }
+
+    /**
+     * @param  array<int, static>  $cases
+     * @return array<int, static>
+     */
+    private static function sweetOrderCases(array $cases, SweetOrder|\Closure|string $orderBy, int $direction): array
+    {
+        if (! $orderBy instanceof SweetOrder) {
+            return static::sweetSortCases($cases, $orderBy, $direction);
+        }
+
+        static::sweetAssertSortDirection($direction);
+
+        if ($orderBy === SweetOrder::Enum) {
+            $cases = array_values(array_filter(static::cases(), fn (self $case): bool => in_array($case, $cases, true)));
+        }
+
+        return $direction === SORT_DESC ? array_reverse($cases) : $cases;
+    }
+
+    /**
+     * @param  array<int, static>  $cases
+     * @return array<int, static>
+     */
+    private static function sweetSortCases(array $cases, \Closure|string $by, int $direction): array
+    {
+        static::sweetAssertSortDirection($direction);
+
+        if ($by instanceof \Closure) {
+            $comparator = $by;
+        } else {
+            static::sweetAssertFieldName($by);
+
+            $comparator = fn (self $a, self $b): int => $a->sweetFieldValue($by) <=> $b->sweetFieldValue($by);
+        }
+
+        usort($cases, $direction === SORT_DESC ? fn (self $a, self $b): int => $comparator($b, $a) : $comparator);
+
+        return $cases;
+    }
+
+    private static function sweetAssertSortDirection(int $direction): void
+    {
+        if ($direction !== SORT_ASC && $direction !== SORT_DESC) {
+            throw new \InvalidArgumentException('Sort direction must be SORT_ASC or SORT_DESC');
+        }
+    }
+
+    private static function sweetAssertFieldName(string $field): void
+    {
+        if ($field === '') {
+            throw new \InvalidArgumentException('Field name cannot be empty');
+        }
+    }
+
+    /**
+     * Returns the value of a field of this case: `value` reads the backed value, anything else is called as a method
+     */
+    private function sweetFieldValue(string $field): mixed
+    {
+        if ($field === 'value') {
+            return $this->value;
+        }
+
+        return $this->{$field}();
+    }
 
     // ---
 
