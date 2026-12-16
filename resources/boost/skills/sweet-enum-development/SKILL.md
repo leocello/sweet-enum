@@ -16,7 +16,7 @@ Every SweetEnum must:
 1. Be a **backed enum** (`string` or `int`).
 2. Implement `SweetEnumContract`.
 3. Use the `SweetEnum` trait.
-4. Decorate each case with the `#[SweetCase(...)]` attribute.
+4. Decorate each case with the `#[SweetCase(...)]` attribute (a case without it gets the default values).
 5. Add PHPDoc @method annotations for each case custom property.
 6. Optionally define a `DEFAULT` constant.
 
@@ -104,7 +104,7 @@ Status::getIdsFromCases([Status::Inactive, Status::Active]);        // ['active'
 // Unknown IDs are ignored, duplicates removed, inactive cases included.
 
 Status::getDefaultCase();          // the DEFAULT case (or first)
-Status::getRandomCase();           // a random active case
+Status::getRandomCase();           // a random active case (throws InvalidArgumentException if none)
 Status::getRandomCase(false);      // a random case, including inactive
 ```
 
@@ -240,6 +240,7 @@ $sorted = Status::sort('title', SORT_DESC);
 $sorted = Status::sort(fn (Status $a, Status $b) => $a->id() <=> $b->id());
 
 // Field names are called as methods on each case ('value' reads the backed value).
+// sort() compares fields holding enum cases by their backed value (or name).
 
 // Pass false as second argument to include inactive cases in foreach / map
 Status::foreach(fn ($c) => ..., false);

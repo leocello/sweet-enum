@@ -37,7 +37,7 @@ trait SweetEnum
     {
         if (is_array($case)) {
             foreach ($case as $caseItem) {
-                if (! $caseItem->isA(static::class)) {
+                if (! $caseItem instanceof SweetEnumContract || ! $caseItem->isA(static::class)) {
                     throw new \InvalidArgumentException('Invalid enum case type');
                 }
             }
@@ -143,7 +143,7 @@ trait SweetEnum
                 throw new \InvalidArgumentException('You need to pass at least one field in array');
             }
 
-            $computed = $this->getComputedFields();
+            $computed = $this->sweetComputedFields();
 
             $output = [];
 
@@ -253,7 +253,7 @@ trait SweetEnum
             $output[$key] = $value;
         }
 
-        foreach ($this->getComputedFields() as $key => $value) {
+        foreach ($this->sweetComputedFields() as $key => $value) {
             $output[$key] = $value;
         }
     }
@@ -308,6 +308,10 @@ trait SweetEnum
     public static function getRandomCase(bool $onlyActive = true): static
     {
         $cases = static::getCases($onlyActive);
+
+        if (count($cases) < 1) {
+            throw new \InvalidArgumentException($onlyActive ? 'There are no active cases to pick from' : 'There are no cases to pick from');
+        }
 
         return $cases[rand(0, count($cases) - 1)];
     }
@@ -433,7 +437,11 @@ trait SweetEnum
                 throw new \InvalidArgumentException('IDs must be strings or integers');
             }
 
-            $case = static::tryFrom($id);
+            try {
+                $case = static::tryFrom($id);
+            } catch (\TypeError) {
+                $case = null; // e.g. a non-numeric string ID for an int-backed enum
+            }
 
             if (! is_null($case) && ! in_array($case, $cases, true)) {
                 $cases[] = $case;
@@ -520,12 +528,29 @@ trait SweetEnum
         } else {
             static::sweetAssertFieldName($by);
 
-            $comparator = fn (self $a, self $b): int => $a->sweetFieldValue($by) <=> $b->sweetFieldValue($by);
+            $comparator = fn (self $a, self $b): int => static::sweetComparableValue($a->sweetFieldValue($by))
+                <=> static::sweetComparableValue($b->sweetFieldValue($by));
         }
 
         usort($cases, $direction === SORT_DESC ? fn (self $a, self $b): int => $comparator($b, $a) : $comparator);
 
         return $cases;
+    }
+
+    /**
+     * Enum cases can't be compared with `<=>`, so they are compared by their backed value (or name)
+     */
+    private static function sweetComparableValue(mixed $value): mixed
+    {
+        if ($value instanceof \BackedEnum) {
+            return $value->value;
+        }
+
+        if ($value instanceof \UnitEnum) {
+            return $value->name;
+        }
+
+        return $value;
     }
 
     private static function sweetAssertSortDirection(int $direction): void
@@ -556,9 +581,9 @@ trait SweetEnum
 
     // ---
 
-    private function getEnumCaseAttribute(): ?SweetCase
+    private function getEnumCaseAttribute(): SweetCase
     {
-        return static::enumCaseAttributes()[$this] ?? null;
+        return static::enumCaseAttributes()[$this];
     }
 
     /**
@@ -572,14 +597,10 @@ trait SweetEnum
             $attributes = new \SplObjectStorage;
 
             foreach ((new \ReflectionEnum(static::class))->getCases() as $rCase) {
-                if (null === $rAttr = $rCase->getAttributes(SweetCase::class)[0] ?? null) {
-                    continue;
-                }
+                $rAttr = $rCase->getAttributes(SweetCase::class)[0] ?? null;
 
-                /** @var SweetCase $attr */
-                $attr = $rAttr->newInstance();
-
-                $attributes[$rCase->getValue()] = $attr;
+                // Cases without the attribute behave as `#[SweetCase]` (default values)
+                $attributes[$rCase->getValue()] = $rAttr?->newInstance() ?? new SweetCase;
             }
         }
 
@@ -594,17 +615,38 @@ trait SweetEnum
             $extras = new \SplObjectStorage;
 
             foreach (static::cases() as $case) {
-                $extras[$case] = $case->getEnumCaseAttribute()?->custom;
+                $extras[$case] = $case->getEnumCaseAttribute()->custom;
             }
         }
 
         return $extras;
     }
 
+    /**
+     * Returns the computed fields, or none while they are already being computed for this case: a computed field that
+     * reads a property missing on this case would otherwise compute the fields again, endlessly
+     */
+    private function sweetComputedFields(): array
+    {
+        static $computing = [];
+
+        if (isset($computing[$this->name])) {
+            return [];
+        }
+
+        $computing[$this->name] = true;
+
+        try {
+            return $this->getComputedFields();
+        } finally {
+            unset($computing[$this->name]);
+        }
+    }
+
     private function getCustomValue(string $key, bool $strict = false, mixed $default = null): mixed
     {
         if (! array_key_exists($key, static::arrayAccessibleCustom()[$this])) {
-            $computed = $this->getComputedFields();
+            $computed = $this->sweetComputedFields();
 
             if (isset($computed[$key])) {
                 return $computed[$key];
@@ -625,7 +667,7 @@ trait SweetEnum
         if ($this->hasClass()) {
             $instance = $this->getClassInstance();
 
-            if (method_exists($instance, $name)) {
+            if (method_exists($instance, $name) && (new \ReflectionMethod($instance, $name))->isPublic()) {
                 return $instance->{$name}(...$arguments);
             }
         }
