@@ -2,6 +2,17 @@
     "name": "leocello/sweet-enum",
     "type": "library",
     "description": "Provides the ability to declare \"properties\" to enums using PHP Attributes, also to define classes for specific case functionalities and much more.",
+    "keywords": [
+        "php",
+        "enum",
+        "enums",
+        "backed-enum",
+        "attributes",
+        "laravel",
+        "collections",
+        "eloquent-cast"
+    ],
+    "homepage": "https://github.com/leocello/sweet-enum",
     "license": "MIT",
     "authors": [
         {
@@ -9,6 +20,10 @@
             "email": "leocello@gmail.com"
         }
     ],
+    "support": {
+        "issues": "https://github.com/leocello/sweet-enum/issues",
+        "source": "https://github.com/leocello/sweet-enum"
+    },
     "require": {
         "php": "^8.1.0"
     },
@@ -16,7 +31,8 @@
         "pestphp/pest": "^2.34||^3.0||^4.0",
         "laravel/pint": "^1.16",
         "illuminate/collections": "^10.0||^11.0||^12.0||^13.0",
-        "illuminate/database": "^11.0||^12.0||^13.0"
+        "illuminate/database": "^11.0||^12.0||^13.0",
+        "phpstan/phpstan": "^2.1"
     },
     "suggest": {
         "illuminate/collections": "Required to use SweetEnumCollection and the collect() method (^10.0|^11.0|^12.0|^13.0)",
@@ -43,7 +59,8 @@
     },
     "scripts": {
         "lint": "pint",
-        "test": "pest"
+        "test": "pest",
+        "analyse": "phpstan analyse --memory-limit=1G"
     },
     "extra": {
         "branch-alias": {

@@ -57,23 +57,8 @@ describe('Single case', function () {
         ]);
     });
 
-    it('can return all its original values as an array - deprecated format', function () {
-        expect(Color::Blue->toArray(Color::FIELDS_ORIGINAL))->toBe([
-            'value' => 'blue',
-            'name' => 'Blue',
-        ]);
-    });
-
     it('can return all its basic values with the status as an array', function () {
         expect(Color::Blue->toArray(SweetFields::BasicWithStatus))->toBe([
-            'isOn' => true,
-            'id' => 'blue',
-            'title' => 'Blue color',
-        ]);
-    });
-
-    it('can return all its basic values with the status as an array - deprecated format', function () {
-        expect(Color::Blue->toArray(Color::FIELDS_BASIC_WITH_STATUS))->toBe([
             'isOn' => true,
             'id' => 'blue',
             'title' => 'Blue color',
@@ -89,29 +74,8 @@ describe('Single case', function () {
         ]);
     });
 
-    it('can return all sweet values (custom and computed) but without status or original values (value and name) as an array - deprecated format', function () {
-        expect(Color::Blue->toArray(Color::FIELDS_SWEET))->toBe([
-            'id' => 'blue',
-            'title' => 'Blue color',
-            'hex' => '#0000FF',
-            'rgb' => [0, 0, 255],
-        ]);
-    });
-
     it('can return all its values (including custom) with the status as an array', function () {
         expect(Color::Blue->toArray(SweetFields::Full))->toBe([
-            'isOn' => true,
-            'value' => 'blue',
-            'id' => 'blue',
-            'name' => 'Blue',
-            'title' => 'Blue color',
-            'hex' => '#0000FF',
-            'rgb' => [0, 0, 255],
-        ]);
-    });
-
-    it('can return all its values (including custom) with the status as an array - deprecated format', function () {
-        expect(Color::Blue->toArray(Color::FIELDS_FULL))->toBe([
             'isOn' => true,
             'value' => 'blue',
             'id' => 'blue',

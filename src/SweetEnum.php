@@ -59,13 +59,13 @@ trait SweetEnum
             throw new \InvalidArgumentException('Invalid enum case type');
         }
 
-        return $case->value == $this->value;
+        return $case === $this;
     }
 
     /**
-     * Returns case ID (alias of `->value`)
+     * Returns case ID (alias of `->value`: string or int, as the enum is backed)
      */
-    public function id(): string
+    public function id(): string|int
     {
         return $this->value;
     }
@@ -117,30 +117,28 @@ trait SweetEnum
     }
 
     /**
-     * Returns an instance of the case class if case has one associated, otherwise `null`
+     * Returns the instance of the case class if case has one associated, otherwise `null` (one instance per case)
      */
     public function getClassInstance(): ?SweetCaseClass
     {
+        static $instances = [];
+
         if (! $this->hasClass()) {
             return null;
         }
 
-        $class = $this->getClassName();
-
-        return new $class($this);
+        return $instances[$this->name] ??= new ($this->getClassName())($this);
     }
 
     // ---
 
     /**
-     * Returns the enum case info as an array with the fields or fields type passed
+     * Returns the enum case info as an array with the fields preset (`SweetFields`) or the list of property names given
      *
-     * @param  SweetFields|array|string  $fields
-     *                                            Values accepted:
-     *                                            - Any case from SweetFields
-     *                                            - custom array of property names
+     * @param  SweetFields|array<int, string>  $fields
+     * @return array<string, mixed>
      */
-    public function toArray(SweetFields|array|string $fields = SweetFields::Basic): array
+    public function toArray(SweetFields|array $fields = SweetFields::Basic): array
     {
         if (is_array($fields)) {
             if (count($fields) < 1) {
@@ -152,105 +150,45 @@ trait SweetEnum
             $output = [];
 
             foreach ($fields as $field) {
-                if (isset($computed[$field])) {
-                    $output[$field] = $computed[$field];
-
-                    continue;
-                }
-
-                $output[$field] = $this->{$field}();
+                $output[$field] = array_key_exists($field, $computed) ? $computed[$field] : $this->sweetFieldValue($field);
             }
 
             return $output;
         }
 
-        if ($fields instanceof SweetFields) {
-            switch ($fields) {
-                case SweetFields::Original:
-                    return [
-                        'value' => $this->value,
-                        'name' => $this->name,
-                    ];
-                case SweetFields::Basic:
-                    return [
-                        'id' => $this->id(),
-                        'title' => $this->title(),
-                    ];
-                case SweetFields::BasicWithStatus:
-                    return [
-                        'isOn' => $this->isOn(),
-                        'id' => $this->id(),
-                        'title' => $this->title(),
-                    ];
-                case SweetFields::Sweet:
-                    $output = [
-                        'id' => $this->id(),
-                        'title' => $this->title(),
-                    ];
+        $output = match ($fields) {
+            SweetFields::Original => [
+                'value' => $this->value,
+                'name' => $this->name,
+            ],
+            SweetFields::Basic, SweetFields::Sweet => [
+                'id' => $this->id(),
+                'title' => $this->title(),
+            ],
+            SweetFields::BasicWithStatus => [
+                'isOn' => $this->isOn(),
+                'id' => $this->id(),
+                'title' => $this->title(),
+            ],
+            SweetFields::Full => [
+                'isOn' => $this->isOn(),
+                'value' => $this->value,
+                'id' => $this->id(),
+                'name' => $this->name,
+                'title' => $this->title(),
+            ],
+        };
 
-                    $this->addCustomAndComputedFieldsToArrayOutput($output);
-
-                    return $output;
-
-                case SweetFields::Full:
-                    $output = [
-                        'isOn' => $this->isOn(),
-                        'value' => $this->value,
-                        'id' => $this->id(),
-                        'name' => $this->name,
-                        'title' => $this->title(),
-                    ];
-
-                    $this->addCustomAndComputedFieldsToArrayOutput($output);
-
-                    return $output;
-            }
+        if ($fields === SweetFields::Sweet || $fields === SweetFields::Full) {
+            $this->addCustomAndComputedFieldsToArrayOutput($output);
         }
 
-        switch ($fields) {
-            case self::FIELDS_ORIGINAL:
-                return [
-                    'value' => $this->value,
-                    'name' => $this->name,
-                ];
-            case self::FIELDS_BASIC:
-                return [
-                    'id' => $this->id(),
-                    'title' => $this->title(),
-                ];
-            case self::FIELDS_BASIC_WITH_STATUS:
-                return [
-                    'isOn' => $this->isOn(),
-                    'id' => $this->id(),
-                    'title' => $this->title(),
-                ];
-            case self::FIELDS_SWEET:
-                $output = [
-                    'id' => $this->id(),
-                    'title' => $this->title(),
-                ];
-
-                $this->addCustomAndComputedFieldsToArrayOutput($output);
-
-                return $output;
-
-            case self::FIELDS_FULL:
-                $output = [
-                    'isOn' => $this->isOn(),
-                    'value' => $this->value,
-                    'id' => $this->id(),
-                    'name' => $this->name,
-                    'title' => $this->title(),
-                ];
-
-                $this->addCustomAndComputedFieldsToArrayOutput($output);
-
-                return $output;
-        }
-
-        throw new \InvalidArgumentException('Fields argument is invalid');
+        return $output;
     }
 
+    /**
+     * @param  array<string, mixed>  $output
+     */
     private function addCustomAndComputedFieldsToArrayOutput(array &$output): void
     {
         foreach (static::arrayAccessibleCustom()[$this] as $key => $value) {
@@ -285,9 +223,10 @@ trait SweetEnum
     /**
      * Get all cases' info based on fields / fields type and status passed (default: only active)
      *
-     * @return array<string, array>
+     * @param  SweetFields|array<int, string>  $fields
+     * @return array<array-key, array<string, mixed>>
      */
-    public static function getCasesInfo(SweetFields|array|string $fields = SweetFields::Basic, bool $onlyActive = true): array
+    public static function getCasesInfo(SweetFields|array $fields = SweetFields::Basic, bool $onlyActive = true): array
     {
         return static::map(fn (SweetEnumContract $case) => $case->toArray($fields), $onlyActive);
     }
@@ -297,13 +236,9 @@ trait SweetEnum
      */
     public static function getDefaultCase(): static
     {
-        $default = static::DEFAULT ?? null;
+        $default = constant(static::class.'::DEFAULT');
 
-        if (! is_null($default)) {
-            return static::from($default->id());
-        }
-
-        return static::cases()[0];
+        return $default instanceof SweetEnumContract ? static::from($default->value) : static::cases()[0];
     }
 
     /**
@@ -324,6 +259,8 @@ trait SweetEnum
 
     /**
      * Return an array of computed fields for passed case
+     *
+     * @return array<string, mixed>
      */
     protected function getComputedFields(): array
     {
@@ -346,7 +283,7 @@ trait SweetEnum
      * Maps based on enum cases and callback given (default: only actives)
      *
      * @param  \Closure(static $case):mixed  $callback
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public static function map(\Closure $callback, bool $onlyActive = true): array
     {
@@ -462,7 +399,7 @@ trait SweetEnum
      * @param  SweetOrder|(\Closure(static $a, static $b):int)|string  $orderBy  enum declaration order, order of the cases given,
      *                                                                           comparison callback or field name
      * @param  int  $direction  `SORT_ASC` or `SORT_DESC`
-     * @return array<int, string>
+     * @return array<int, string|int>
      */
     public static function getIdsFromCases(iterable $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
     {
@@ -479,7 +416,7 @@ trait SweetEnum
         }
 
         return array_map(
-            fn (self $case): string => $case->id(),
+            fn (self $case): string|int => $case->id(),
             static::sweetOrderCases($unique, $orderBy, $direction),
         );
     }
@@ -507,8 +444,6 @@ trait SweetEnum
 
     /**
      * Checks if the case has the property (basic, custom, computed, or a public method without required parameters)
-     *
-     * @param  string  $offset
      */
     public function offsetExists(mixed $offset): bool
     {
@@ -524,18 +459,18 @@ trait SweetEnum
             return true;
         }
 
+        $instance = $this->getClassInstance();
+
         return static::sweetIsReadableMethod($this, $offset)
-            || ($this->hasClass() && static::sweetIsReadableMethod($this->getClassInstance(), $offset));
+            || (! is_null($instance) && static::sweetIsReadableMethod($instance, $offset));
     }
 
     /**
      * Returns the value of the property (`null` if the case doesn't have it), e.g. `$case['title']`
-     *
-     * @param  string  $offset
      */
     public function offsetGet(mixed $offset): mixed
     {
-        return $this->offsetExists($offset) ? $this->sweetFieldValue($offset) : null;
+        return is_string($offset) ? $this->sweetFieldValue($offset) : null;
     }
 
     /**
@@ -558,13 +493,37 @@ trait SweetEnum
 
     private static function sweetIsReadableMethod(object $object, string $method): bool
     {
-        if (! method_exists($object, $method)) {
-            return false;
+        $info = static::sweetMethodInfo($object::class, $method);
+
+        return ! is_null($info) && $info['public'] && ! $info['static'] && $info['required'] === 0;
+    }
+
+    /**
+     * Returns (cached) reflection info of a method, or `null` if the class doesn't have it
+     *
+     * @return array{public: bool, static: bool, required: int}|null
+     */
+    private static function sweetMethodInfo(string $class, string $method): ?array
+    {
+        static $cache = [];
+
+        $key = $class.'::'.strtolower($method);
+
+        if (! array_key_exists($key, $cache)) {
+            $cache[$key] = null;
+
+            if (method_exists($class, $method)) {
+                $rMethod = new \ReflectionMethod($class, $method);
+
+                $cache[$key] = [
+                    'public' => $rMethod->isPublic(),
+                    'static' => $rMethod->isStatic(),
+                    'required' => $rMethod->getNumberOfRequiredParameters(),
+                ];
+            }
         }
 
-        $rMethod = new \ReflectionMethod($object, $method);
-
-        return $rMethod->isPublic() && ! $rMethod->isStatic() && $rMethod->getNumberOfRequiredParameters() === 0;
+        return $cache[$key];
     }
 
     /**
@@ -653,7 +612,10 @@ trait SweetEnum
     }
 
     /**
-     * Returns the value of a field of this case: `value` reads the backed value, anything else is called as a method
+     * Returns the value of a field of this case (`null` if it doesn't have it), in this order: backed value (`value`),
+     * public method without required parameters (enum, then case class), custom property, computed field.
+     *
+     * Static methods (e.g. `sort()`) are skipped, so a custom property with the same name can still be read.
      */
     private function sweetFieldValue(string $field): mixed
     {
@@ -661,7 +623,23 @@ trait SweetEnum
             return $this->value;
         }
 
-        return $this->{$field}();
+        if (static::sweetIsReadableMethod($this, $field)) {
+            return $this->{$field}();
+        }
+
+        $instance = $this->getClassInstance();
+
+        if (! is_null($instance) && static::sweetIsReadableMethod($instance, $field)) {
+            return $instance->{$field}();
+        }
+
+        $custom = static::arrayAccessibleCustom()[$this];
+
+        if (array_key_exists($field, $custom)) {
+            return $custom[$field];
+        }
+
+        return $this->sweetComputedFields()[$field] ?? null;
     }
 
     // ---
@@ -692,6 +670,9 @@ trait SweetEnum
         return $attributes;
     }
 
+    /**
+     * @return \SplObjectStorage<static, array<string, mixed>>
+     */
     private static function arrayAccessibleCustom(): \SplObjectStorage
     {
         static $extras;
@@ -710,6 +691,8 @@ trait SweetEnum
     /**
      * Returns the computed fields, or none while they are already being computed for this case: a computed field that
      * reads a property missing on this case would otherwise compute the fields again, endlessly
+     *
+     * @return array<string, mixed>
      */
     private function sweetComputedFields(): array
     {
@@ -747,14 +730,15 @@ trait SweetEnum
         return static::arrayAccessibleCustom()[$this][$key] ?? $default;
     }
 
-    public function __call(string $name, $arguments): mixed
+    /**
+     * @param  array<int|string, mixed>  $arguments
+     */
+    public function __call(string $name, array $arguments): mixed
     {
-        if ($this->hasClass()) {
-            $instance = $this->getClassInstance();
+        $instance = $this->getClassInstance();
 
-            if (method_exists($instance, $name) && (new \ReflectionMethod($instance, $name))->isPublic()) {
-                return $instance->{$name}(...$arguments);
-            }
+        if (! is_null($instance) && (static::sweetMethodInfo($instance::class, $name)['public'] ?? false)) {
+            return $instance->{$name}(...$arguments);
         }
 
         $strict = $arguments['strict'] ?? false;

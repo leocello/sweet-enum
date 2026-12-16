@@ -13,7 +13,7 @@ Use this skill when working with backed PHP enums in a Laravel (or plain PHP) pr
 
 Every SweetEnum must:
 
-1. Be a **backed enum** (`string` or `int`).
+1. Be a **backed enum** (`string` or `int`; `SweetEnumContract` extends `BackedEnum`, so pure enums can't implement it).
 2. Implement `SweetEnumContract`.
 3. Use the `SweetEnum` trait.
 4. Decorate each case with the `#[SweetCase(...)]` attribute (a case without it gets the default values).
@@ -64,7 +64,7 @@ enum Status: string implements SweetEnumContract
 All built-in and custom properties are accessed as zero-argument methods:
 
 ```php
-Status::Active->id();     // 'active'   (alias of ->value)
+Status::Active->id();     // 'active'   (alias of ->value: int for int-backed enums)
 Status::Active->name();   // 'Active'   (alias of ->name)
 Status::Active->title();  // 'Active'
 Status::Active->isOn();   // true
@@ -212,7 +212,7 @@ Case class introspection methods (on the enum case):
 ```php
 $case->hasClass();         // bool – has any (specific or default) class?
 $case->getClassName();     // ?string – FQCN or null
-$case->getClassInstance(); // ?SweetCaseClass instance or null
+$case->getClassInstance(); // ?SweetCaseClass instance (same instance per case) or null
 ```
 
 ## Collection iteration
@@ -244,7 +244,7 @@ $sorted = Status::sort('title');
 $sorted = Status::sort('title', SORT_DESC);
 $sorted = Status::sort(fn (Status $a, Status $b) => $a->id() <=> $b->id());
 
-// Field names are called as methods on each case ('value' reads the backed value).
+// Field names are read like array access: basic/custom/computed property or public no-arg method ('value' = backed value).
 // sort() compares fields holding enum cases by their backed value (or name).
 
 // Pass false as second argument to include inactive cases in foreach / map

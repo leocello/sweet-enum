@@ -29,6 +29,18 @@ describe('Array access', function () {
             ->and(Color::Red[0])->toBeNull();
     });
 
+    it('reads custom properties shadowed by static methods', function () {
+        expect(Size::Small['sort'])->toBe(2)
+            ->and(Size::Large['sort'])->toBeNull()
+            ->and(Size::filter('sort', 1))->toBe([Size::Medium])
+            ->and(Size::sort('sort'))->toBe([Size::Large, Size::Medium, Size::Small])
+            ->and(Size::Medium->toArray(['id', 'sort']))->toBe(['id' => 2, 'sort' => 1]);
+    });
+
+    it('reads the backed value in toArray()', function () {
+        expect(Color::Red->toArray(['value', 'name']))->toBe(['value' => 'red', 'name' => 'Red']);
+    });
+
     it('supports isset()', function () {
         expect(isset(Color::Red['hex']))->toBeTrue()
             ->and(isset(Color::Red['title']))->toBeTrue()

@@ -33,6 +33,8 @@ use Leocello\SweetEnum\Examples\Color\Color;
 use Leocello\SweetEnum\Examples\Plan\Plan;
 use Leocello\SweetEnum\Examples\Size\Size;
 use Leocello\SweetEnum\Examples\Status\Status;
+use Leocello\SweetEnum\SweetEnum;
+use Leocello\SweetEnum\SweetEnumContract;
 use Leocello\SweetEnum\SweetFields;
 use Leocello\SweetEnum\SweetOrder;
 
@@ -98,8 +100,8 @@ check('toArray sweet', fn () => Color::Blue->toArray(SweetFields::Sweet) === ['i
 check('toArray full keys', fn () => array_keys(Color::Blue->toArray(SweetFields::Full)) === ['isOn', 'value', 'id', 'name', 'title', 'hex', 'rgb']);
 check('toArray custom fields', fn () => Color::Blue->toArray(['id', 'hex', 'rgb']) === ['id' => 'blue', 'hex' => '#0000FF', 'rgb' => [0, 0, 255]]);
 check('toArray empty array throws', fn () => throws(InvalidArgumentException::class, fn () => Color::Red->toArray([])));
-check('toArray legacy string constants', fn () => Color::Red->toArray(Color::FIELDS_BASIC) === ['id' => 'red', 'title' => 'Red color']);
-check('toArray invalid string throws', fn () => throws(InvalidArgumentException::class, fn () => Color::Red->toArray('nope')));
+check('toArray string no longer accepted', fn () => throws(TypeError::class, fn () => Color::Red->toArray('basic')));
+check('FIELDS_* constants removed', fn () => ! defined(Color::class.'::FIELDS_BASIC'));
 check('getCasesInfo', fn () => Color::getCasesInfo()['red'] === ['id' => 'red', 'title' => 'Red color'] && ! isset(Color::getCasesInfo()['yellow']) && isset(Color::getCasesInfo(onlyActive: false)['yellow']));
 
 // Collection helpers
@@ -134,6 +136,17 @@ check('case without attribute', fn () => Size::Large->title() === 'Large' && Siz
 check('computed field reading missing property', fn () => Size::Large->shortLabel() === '' && Size::Small->shortLabel() === 'S');
 check('non-public case class method ignored', fn () => Size::Small->label() === 'Small');
 check('getRandomCase without cases throws', fn () => throws(InvalidArgumentException::class, fn () => Plan::getRandomCase()));
+check('contract declares the trait methods', function () {
+    foreach ((new ReflectionClass(SweetEnum::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if ($method->name !== '__call' && ! method_exists(SweetEnumContract::class, $method->name)) {
+            return false;
+        }
+    }
+
+    return true;
+});
+check('int-backed IDs', fn () => Size::Medium->id() === 2 && Size::getIdsFromCases([Size::Large]) === [3] && array_keys(Size::getCasesInfo()) === [1, 2, 3]);
+check('case class instance cached', fn () => Animal::Cat->getClassInstance() === Animal::Cat->getClassInstance());
 check('getCasesFromIds int-backed', fn () => Size::getCasesFromIds(['abc', 2]) === [Size::Medium]);
 check('sort by enum field', fn () => Status::sort('color') === [Status::Active, Status::Inactive] && Status::sort('color', SORT_DESC) === [Status::Inactive, Status::Active]);
 check('is with non-case throws', fn () => throws(InvalidArgumentException::class, fn () => Color::Red->is(['red'])));

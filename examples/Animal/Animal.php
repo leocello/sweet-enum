@@ -8,7 +8,7 @@ use Leocello\SweetEnum\SweetEnumContract;
 
 /**
  * @method string hex()
- * @method array rgb()
+ * @method array<int, int> rgb()
  *
  * @mixin AnimalCaseClass
  */
@@ -48,6 +48,9 @@ enum Animal: string implements SweetEnumContract
     )]
     case Sheep = 'sheep';
 
+    /**
+     * @return array<string, mixed>
+     */
     protected function getComputedFields(): array
     {
         return [

@@ -6,6 +6,14 @@ Also it comes with a range of methods to work with enums as collections, and all
 
 ---
 
+## Requirements
+
+- PHP 8.1 or higher
+- Backed enums (`string` or `int`)
+- Optional: `illuminate/collections` `^10.0` to `^13.0` for [collections](#collections-optional), and `illuminate/database` `^11.0` to `^13.0` for the [Eloquent cast](#eloquent-cast-assweetenumcollection)
+
+Upgrading from 0.x? See [UPGRADE.md](UPGRADE.md).
+
 ## Installation
 
 To install **SweetEnum** to your PHP project, just run:  
@@ -225,7 +233,7 @@ Because PHP doesn't support custom properties for enums, the values are accessed
 
 #### `->id()`:
 
-This is an alias for `MyEnum::MyCase->value`.
+This is an alias for `MyEnum::MyCase->value`, so it returns a `string` or an `int` depending on the enum's backing type. Int-backed enums are fully supported (IDs keep their type everywhere, and numeric string IDs such as request input are accepted by `getCasesFromIds()`).
 
 #### `->name()`:
 
@@ -241,7 +249,7 @@ This returns the boolean value passed to argument `isOn`. By default if not desc
 
 #### Array access
 
-Any property can also be read with array syntax: basic, custom and computed properties, and public methods without required parameters (from the enum or its case class). Missing properties return `null`, and cases are read-only (setting or unsetting throws a `\LogicException`).
+Any property can also be read with array syntax: basic, custom and computed properties, and public methods without required parameters (from the enum or its case class). Static methods are skipped, so a custom property named like one of the static methods (e.g. `sort`) can still be read as `$case['sort']`. Missing properties return `null`, and cases are read-only (setting or unsetting throws a `\LogicException`).
 
 ```php
 Color::Red['title']; // 'Red color'
@@ -391,7 +399,7 @@ Returns the full name of the case class associated to the enum case (or the defa
 
 #### Method `getClassInstance(): ?SweetCaseClass`
 
-Returns the instance of the case class for an enum case (or the default case class). If there is no default class and the enum case doesn't have a case class associated, `null` will be returned.
+Returns the instance of the case class for an enum case (or the default case class). The same instance is returned every time for a case. If there is no default class and the enum case doesn't have a case class associated, `null` will be returned.
 
 ### Collection methods
 
@@ -406,7 +414,7 @@ Method available:
 - `find(\Closure|string $by, mixed $value = null, bool $onlyActive = true): ?static` - like `filter()` but returns only the first case found, or `null`
 - `sort(\Closure|string $by, int $direction = SORT_ASC, bool $onlyActive = true): array` - sorts the cases with a comparison callback (like `usort()`) or by the value of field `$by`; `SORT_DESC` reverses the order (callback included)
 
-When a field name is given, it is called as a method on each case, so it can be a basic, custom or computed property, or a case class method. `'value'` reads the backed value of the case. When sorting by a field holding enum cases, they are compared by their backed value (or name).
+When a field name is given, it is read like [array access](#array-access): a basic, custom or computed property, or a public method without required parameters (of the enum or its case class). `'value'` reads the backed value of the case. When sorting by a field holding enum cases, they are compared by their backed value (or name).
 
 ```php
 $total = Color::reduce(fn (int $count, Color $color) => $count + 1, initial: 0);

@@ -1,0 +1,7 @@
+parameters:
+    level: 8
+    # Types from PHPDoc (e.g. iterable<string|int>) are still validated at runtime
+    treatPhpDocTypesAsCertain: false
+    paths:
+        - src
+        - examples
