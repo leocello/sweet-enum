@@ -12,6 +12,8 @@ To install **SweetEnum** to your PHP project, just run:
 ```shell
 composer require leocello/sweet-enum
 ```
+
+It has no runtime dependencies. To use [collections](#collections-optional) and the Eloquent cast, also install `illuminate/collections` (already included in Laravel projects).
 ---
 
 ## Usage
@@ -97,9 +99,9 @@ if ($status->isA(Color::class)) {
 }
 ```
 
-#### `->is(SweetEnumContract|SweetEnumContract[] $case): bool`:
+#### `->is(SweetEnumContract|iterable $case): bool`:
 
-It accepts one argument that can be one enum case or an array of enum cases. And it returns a `bool` value being `true` if the case is the same (or one of them) passed and `false` if not.
+It accepts one argument that can be one enum case or a list of enum cases (array, collection or any other iterable). And it returns a `bool` value being `true` if the case is the same (or one of them) passed and `false` if not.
 
 If the case passed is not of the same enum, then an exception (`\InvalidArgumentException`) will be thrown.
 
@@ -189,9 +191,9 @@ This method returns the default case of the enum. The default case is defined by
 
 This method will return one of the cases of the enum randomly. An `\InvalidArgumentException` is thrown if there are no cases to pick from (e.g. all cases are inactive).
 
-#### `::getCasesFromIds(array $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
+#### `::getCasesFromIds(iterable $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
 
-Returns the cases matching the given IDs. Unknown IDs are ignored and duplicates are returned only once. Inactive cases are included, since they were asked for explicitly.
+Returns the cases matching the given IDs (array, collection or any other iterable). Unknown IDs are ignored and duplicates are returned only once. Inactive cases are included, since they were asked for explicitly.
 
 The order of the result is controlled by `$orderBy`:
 
@@ -208,7 +210,7 @@ Color::getCasesFromIds(['blue', 'red'], SweetOrder::Given); // [Color::Blue, Col
 Color::getCasesFromIds(['white', 'red'], 'hex');            // [Color::Red, Color::White]
 ```
 
-#### `::getIdsFromCases(array $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
+#### `::getIdsFromCases(iterable $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
 
 The reverse of `::getCasesFromIds()`: returns the IDs of the given cases, with the same ordering options (`SweetOrder::Given` meaning the order of the cases given). Duplicates are returned only once, and an `\InvalidArgumentException` is thrown if a value is not a case of this enum.
 
@@ -236,6 +238,19 @@ This returns the string value passed to argument `title`. By default if not desc
 #### `->isOn()`:
 
 This returns the boolean value passed to argument `isOn`. By default if not described it returns `true`.
+
+#### Array access
+
+Any property can also be read with array syntax: basic, custom and computed properties, and public methods without required parameters (from the enum or its case class). Missing properties return `null`, and cases are read-only (setting or unsetting throws a `\LogicException`).
+
+```php
+Color::Red['title']; // 'Red color'
+Color::Red['hex'];   // '#FF0000'
+Color::Red['rgb'];   // [255, 0, 0]
+isset(Color::Red['unknown']); // false
+```
+
+This also makes Laravel's `data_get()` work with SweetEnum properties (e.g. `data_get($model, 'status.title')`).
 
 ### Custom defined "properties"
 
@@ -409,6 +424,85 @@ Color::sort(fn (Color $a, Color $b) => $a->rgb()[0] <=> $b->rgb()[0]);
 ```
 
 Since `reduce()`, `filter()` and `find()` take another value as their second argument, prefer the named argument `onlyActive:` with them (for `filter()` and `find()` with a callback, it is the only way).
+
+### Collections (optional)
+
+SweetEnum works with [Laravel collections](https://laravel.com/docs/collections) through the optional package `illuminate/collections` (`^10.0` to `^13.0`), already included in Laravel projects. Without it, everything else keeps working and only the methods below throw a `\LogicException`.
+
+```shell
+composer require illuminate/collections
+```
+
+#### `::collect(bool $onlyActive = true): SweetEnumCollection`
+
+Returns the cases as a `SweetEnumCollection`, a Laravel `Collection` of cases. As cases support [array access](#array-access), Laravel's field based methods read any SweetEnum property:
+
+```php
+Color::collect()->where('hex', '#FF0000');  // red
+Color::collect()->firstWhere('hex', '#0000FF'); // Color::Blue
+Color::collect()->sortBy('title');
+Color::collect()->pluck('hex', 'id');       // ['white' => '#FFFFFF', ...]
+Color::collect()->keyBy('id');
+Color::collect()->groupBy('isOn');
+```
+
+Methods whose result aren't cases anymore (`map()` to other values, `pluck()`, `keys()`, `countBy()`...) return a base `Collection`, like Eloquent collections do.
+
+Equivalents of the array methods:
+
+| Array method | Collection |
+|---|---|
+| `getCases()` | `collect()` |
+| `getCasesInfo($fields)` | `collect()->toInfo($fields)` |
+| `foreach($callback)` | `collect()->each($callback)` |
+| `map($callback)` | `collect()->keyBy('id')->map($callback)` |
+| `reduce($callback, $initial)` | `collect()->reduce($callback, $initial)` |
+| `filter($callback)` / `filter('hex', '#FF0000')` | `collect()->filter($callback)` / `collect()->where('hex', '#FF0000')` |
+| `find($callback)` / `find('hex', '#FF0000')` | `collect()->first($callback)` / `collect()->firstWhere('hex', '#FF0000')` |
+| `sort($callback)` / `sort('title', SORT_DESC)` | `collect()->ordered($callback)` / `collect()->ordered('title', SORT_DESC)` |
+| `getCasesFromIds($ids, $orderBy)` | `SweetEnumCollection::fromIds(Color::class, $ids, $orderBy)` |
+| `getIdsFromCases($cases)` | `$collection->ids()` |
+
+#### `SweetEnumCollection` methods
+
+On top of all Laravel `Collection` methods:
+
+- `SweetEnumCollection::fromIds(string $enumClass, iterable $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): static` - creates a collection from IDs (same rules as `getCasesFromIds()`)
+- `ids(): Collection` - the IDs of the cases
+- `toInfo(SweetFields|array $fields = SweetFields::Basic): Collection` - the info of each case keyed by ID (like `getCasesInfo()`)
+- `onlyActive(): static` - only the active cases
+- `ordered(SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): static` - orders by enum declaration order, current order (`SweetOrder::Given`), comparison callback or field name
+- `containsCase(SweetEnumContract|string|int $case): bool` - checks if it contains the case (given as case or ID)
+
+Those methods throw an `\InvalidArgumentException` if the collection holds something other than cases of one SweetEnum.
+
+#### Eloquent cast: `AsSweetEnumCollection`
+
+Casts a model attribute storing a JSON array of IDs into a `SweetEnumCollection` (requires `illuminate/database`, included in Laravel projects):
+
+```php
+use Leocello\SweetEnum\Casts\AsSweetEnumCollection;
+
+class Palette extends Model
+{
+    protected function casts(): array
+    {
+        return [
+            'colors' => AsSweetEnumCollection::of(Color::class),
+        ];
+    }
+}
+
+$palette->colors = [Color::Red, 'blue'];   // stored as ["red","blue"]
+$palette->colors;                          // SweetEnumCollection [Color::Red, Color::Blue]
+$palette->colors->push(Color::Green);      // saved with the model
+$palette->colors->containsCase('red');     // true
+```
+
+- The stored order is kept and duplicates are removed
+- Accepts a `SweetEnumCollection`, or any iterable of cases and/or IDs; anything else throws an `\InvalidArgumentException`
+- IDs that are no longer cases of the enum are ignored when reading (inactive cases are kept)
+- `toArray()` / JSON serialization of the model returns the IDs
 
 ---
 

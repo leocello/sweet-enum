@@ -75,6 +75,11 @@ Status::Active->unknown();              // null
 Status::Active->unknown('fallback');    // 'fallback'
 Status::Active->unknown(default: 'hi'); // 'hi'
 Status::Active->unknown(strict: true);  // throws InvalidArgumentException
+
+// Array access (read-only): any property, also used by Laravel's data_get()
+Status::Active['title'];  // 'Active'
+Status::Active['color'];  // 'green'
+data_get($model, 'status.color'); // works with SweetEnum properties
 ```
 
 ## Default case
@@ -251,6 +256,49 @@ Status::reduce(fn ($carry, $c) => ..., onlyActive: false);
 Status::filter(fn ($c) => ..., onlyActive: false);
 Status::find('color', 'red', onlyActive: false); // Status::Inactive (inactive)
 Status::sort('title', onlyActive: false);
+```
+
+## Collections (optional: requires illuminate/collections, included in Laravel)
+
+`getCasesFromIds()`, `getIdsFromCases()` and `is()` accept any iterable (arrays, collections...).
+
+```php
+use Leocello\SweetEnum\SweetEnumCollection;
+
+$statuses = Status::collect();          // SweetEnumCollection of active cases (Status::collect(false) for all)
+
+// Laravel field methods read SweetEnum properties
+$statuses->where('color', 'green');
+$statuses->firstWhere('color', 'red');
+$statuses->sortBy('title');
+$statuses->pluck('title', 'id');        // base Collection ['active' => 'Active', ...]
+
+// SweetEnumCollection extras
+$statuses->ids();                       // base Collection ['active', ...]
+$statuses->toInfo(SweetFields::Full);   // like getCasesInfo(), keyed by id
+$statuses->onlyActive();
+$statuses->ordered('title', SORT_DESC); // SweetOrder::Enum (default) / SweetOrder::Given / field / callback
+$statuses->containsCase('active');      // case or id
+
+SweetEnumCollection::fromIds(Status::class, $request->input('statuses'), SweetOrder::Given);
+```
+
+Results that aren't cases anymore (`map()` to other values, `pluck()`, `keys()`...) are base `Collection`s.
+
+### Eloquent cast (requires illuminate/database)
+
+Stores a JSON array of IDs; reads a `SweetEnumCollection` (order kept, duplicates removed, unknown IDs ignored).
+
+```php
+use Leocello\SweetEnum\Casts\AsSweetEnumCollection;
+
+protected function casts(): array
+{
+    return ['statuses' => AsSweetEnumCollection::of(Status::class)];
+}
+
+$model->statuses = [Status::Active, 'inactive']; // cases and/or ids
+$model->statuses->containsCase(Status::Active);  // true
 ```
 
 ## Common patterns

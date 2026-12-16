@@ -7,7 +7,7 @@ paths:
 
 # Public API changes
 
-The public surface: `SweetEnum` trait methods, `SweetEnumContract` constants, `SweetCase` constructor params, `SweetCaseClass`, `SweetFields` and `SweetOrder` cases.
+The public surface: `SweetEnum` trait methods, `SweetEnumContract` constants, `SweetCase` constructor params, `SweetCaseClass`, `SweetFields` and `SweetOrder` cases, `SweetEnumCollection`, `Casts\AsSweetEnumCollection`, array access on cases.
 
 When changing it:
 

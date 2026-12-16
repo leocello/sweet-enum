@@ -8,6 +8,11 @@
 - [FEAT] Add `SweetOrder` enum to order results of `getCasesFromIds()` / `getIdsFromCases()`
 - [BREAKING] `reduce()` accepts an initial value as 2nd argument, `$onlyActive` moves to 3rd (#12)
 - [BREAKING] New methods shadow custom properties named `filter`, `find`, `sort`, `getCasesFromIds` or `getIdsFromCases`
+- [FEAT] Add `SweetEnumCollection` (optional, requires `illuminate/collections`) and `collect()`
+- [FEAT] Add `AsSweetEnumCollection` Eloquent cast (optional, requires `illuminate/database`)
+- [FEAT] Read-only array access on cases (`$case['title']`), also used by `data_get()`
+- [FEAT] `getCasesFromIds()`, `getIdsFromCases()` and `is()` accept any iterable
+- [BREAKING] `SweetEnumContract` extends `\ArrayAccess`
 - [FIX] Cases without `#[SweetCase]` use default values instead of breaking the enum
 - [FIX] Computed fields reading a property missing on a case no longer recurse endlessly
 - [FIX] Non-public case class methods no longer shadow custom properties
@@ -21,6 +26,7 @@
 - [CHORE] Add CI workflow running Pint and tests on PHP 8.1 to 8.5
 - [CHORE] Add dependency-free smoke test for PHP 8.1
 - [CHORE] Alias `dev-main` as `1.0.x-dev`
+- [CHORE] Update `composer.lock`
 - [FIX] Fix Pint style issues
 
 # v0.5.0

@@ -2,6 +2,8 @@
 
 namespace Leocello\SweetEnum;
 
+use Illuminate\Support\Collection;
+
 /**
  * @mixin \BackedEnum
  * @mixin SweetEnumContract
@@ -29,13 +31,15 @@ trait SweetEnum
     }
 
     /**
-     * Checks if this enum case is the case passed (or one of the cases passed in case of an array)
+     * Checks if this enum case is the case passed (or one of the cases passed in case of a list, e.g. array or collection)
      *
-     * @param  SweetEnumContract|SweetEnumContract[]  $case
+     * @param  SweetEnumContract|iterable<SweetEnumContract>  $case
      */
-    public function is(SweetEnumContract|array $case): bool
+    public function is(SweetEnumContract|iterable $case): bool
     {
-        if (is_array($case)) {
+        if (is_iterable($case)) {
+            $case = is_array($case) ? $case : iterator_to_array($case, false);
+
             foreach ($case as $caseItem) {
                 if (! $caseItem instanceof SweetEnumContract || ! $caseItem->isA(static::class)) {
                     throw new \InvalidArgumentException('Invalid enum case type');
@@ -422,13 +426,13 @@ trait SweetEnum
     /**
      * Returns the cases matching the IDs given (unknown IDs are ignored, duplicates returned once)
      *
-     * @param  array<int, string|int>  $ids
+     * @param  iterable<string|int>  $ids  array, collection or any other iterable
      * @param  SweetOrder|(\Closure(static $a, static $b):int)|string  $orderBy  enum declaration order, order of the IDs given,
      *                                                                           comparison callback or field name
      * @param  int  $direction  `SORT_ASC` or `SORT_DESC`
      * @return array<int, static>
      */
-    public static function getCasesFromIds(array $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
+    public static function getCasesFromIds(iterable $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
     {
         $cases = [];
 
@@ -454,13 +458,13 @@ trait SweetEnum
     /**
      * Returns the IDs of the cases given (duplicates returned once)
      *
-     * @param  array<int, static>  $cases
+     * @param  iterable<static>  $cases  array, collection or any other iterable
      * @param  SweetOrder|(\Closure(static $a, static $b):int)|string  $orderBy  enum declaration order, order of the cases given,
      *                                                                           comparison callback or field name
      * @param  int  $direction  `SORT_ASC` or `SORT_DESC`
      * @return array<int, string>
      */
-    public static function getIdsFromCases(array $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
+    public static function getIdsFromCases(iterable $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array
     {
         $unique = [];
 
@@ -480,7 +484,88 @@ trait SweetEnum
         );
     }
 
+    /**
+     * Returns the cases as a SweetEnumCollection (default: only actives)
+     *
+     * Requires the optional package `illuminate/collections`.
+     *
+     * @return SweetEnumCollection<int, static>
+     *
+     * @throws \LogicException if `illuminate/collections` is not installed
+     */
+    public static function collect(bool $onlyActive = true): SweetEnumCollection
+    {
+        // Checked before touching SweetEnumCollection: loading it without its parent class would be a fatal error
+        if (! class_exists(Collection::class)) {
+            throw new \LogicException('Collections require the package "illuminate/collections" (composer require illuminate/collections)');
+        }
+
+        return new SweetEnumCollection(static::getCases($onlyActive));
+    }
+
     // ---
+
+    /**
+     * Checks if the case has the property (basic, custom, computed, or a public method without required parameters)
+     *
+     * @param  string  $offset
+     */
+    public function offsetExists(mixed $offset): bool
+    {
+        if (! is_string($offset) || $offset === '') {
+            return false;
+        }
+
+        if ($offset === 'value' || $offset === 'name') {
+            return true;
+        }
+
+        if (array_key_exists($offset, static::arrayAccessibleCustom()[$this]) || array_key_exists($offset, $this->sweetComputedFields())) {
+            return true;
+        }
+
+        return static::sweetIsReadableMethod($this, $offset)
+            || ($this->hasClass() && static::sweetIsReadableMethod($this->getClassInstance(), $offset));
+    }
+
+    /**
+     * Returns the value of the property (`null` if the case doesn't have it), e.g. `$case['title']`
+     *
+     * @param  string  $offset
+     */
+    public function offsetGet(mixed $offset): mixed
+    {
+        return $this->offsetExists($offset) ? $this->sweetFieldValue($offset) : null;
+    }
+
+    /**
+     * @throws \LogicException enum cases are read-only
+     */
+    public function offsetSet(mixed $offset, mixed $value): void
+    {
+        throw new \LogicException('Enum case properties are read-only');
+    }
+
+    /**
+     * @throws \LogicException enum cases are read-only
+     */
+    public function offsetUnset(mixed $offset): void
+    {
+        throw new \LogicException('Enum case properties are read-only');
+    }
+
+    // ---
+
+    private static function sweetIsReadableMethod(object $object, string $method): bool
+    {
+        if (! method_exists($object, $method)) {
+            return false;
+        }
+
+        $rMethod = new \ReflectionMethod($object, $method);
+
+        return $rMethod->isPublic() && ! $rMethod->isStatic() && $rMethod->getNumberOfRequiredParameters() === 0;
+    }
 
     /**
      * @return \Closure(static $case):bool

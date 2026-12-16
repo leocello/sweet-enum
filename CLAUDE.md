@@ -19,8 +19,10 @@ vendor/bin/pest --filter "name"   # single test
 - `src/SweetCaseClass.php` — abstract base for per-case classes (receives the case as `$this->case`).
 - `src/SweetFields.php` — enum of `toArray()` field presets (`Original`, `Basic`, `BasicWithStatus`, `Sweet`, `Full`).
 - `src/SweetOrder.php` — enum of ordering options (`Enum`, `Given`) for `getCasesFromIds()` / `getIdsFromCases()`.
+- `src/SweetEnumCollection.php` — Laravel `Collection` of cases (optional `illuminate/collections`), returned by `collect()`.
+- `src/Casts/AsSweetEnumCollection.php` — Eloquent cast (optional `illuminate/database`): JSON array of IDs ↔ `SweetEnumCollection`.
 - `examples/` — sample enums (`Animal`, `Color`, `Status`, `Size` (int-backed, edge cases), `Plan` (all inactive)), autoloaded as `Leocello\SweetEnum\Examples\`; used as fixtures by tests.
-- `tests/Feature`, `tests/Unit` — Pest tests.
+- `tests/Feature`, `tests/Unit` — Pest tests; `tests/Fixtures` — Eloquent model for the cast; `tests/smoke.php` — dependency-free checks (CI on PHP 8.1, no Laravel installed).
 - `resources/boost/skills/sweet-enum-development/SKILL.md` — **consumer-facing** Laravel Boost skill shipped with the package. Not for contributors; keep it accurate to the public API.
 - `.claude/` — contributor guidance (rules, skills, commands) for this repo.
 
@@ -34,6 +36,6 @@ vendor/bin/pest --filter "name"   # single test
 ## Conventions
 
 - Follow `.claude/rules/` (php-style, testing, public-api).
-- Keep the package dependency-free at runtime; PHP `^8.1` syntax only (no 8.2+ features such as readonly classes, DNF types, standalone `true`).
+- Keep the package dependency-free at runtime: Laravel packages stay in `suggest`/`require-dev` only, and code using them must not load before checking they exist (see `collect()`); PHP `^8.1` syntax only (no 8.2+ features such as readonly classes, DNF types, standalone `true`).
 - Public API changes must be reflected in `README.md` and the Boost skill, with tests added.
 - Commit messages: short imperative summary; PR number suffix `(#N)` when applicable.
