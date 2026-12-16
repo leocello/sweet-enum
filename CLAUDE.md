@@ -13,11 +13,12 @@ vendor/bin/pest --filter "name"   # single test
 
 ## Layout
 
-- `src/SweetEnum.php` — the trait; ALL behavior lives here (accessors, `toArray`, `getCases*`, `map/reduce/foreach`, `__call`).
+- `src/SweetEnum.php` — the trait; ALL behavior lives here (accessors, `toArray`, `getCases*`, `map/reduce/foreach/filter/find/sort`, `__call`).
 - `src/SweetEnumContract.php` — interface: `DEFAULT`, `DEFAULT_CASE_CLASS` and the **deprecated** `FIELDS_*` string constants.
 - `src/SweetCase.php` — attribute (`caseClass`, `title`, `isOn`, `...$custom`).
 - `src/SweetCaseClass.php` — abstract base for per-case classes (receives the case as `$this->case`).
 - `src/SweetFields.php` — enum of `toArray()` field presets (`Original`, `Basic`, `BasicWithStatus`, `Sweet`, `Full`).
+- `src/SweetOrder.php` — enum of ordering options (`Enum`, `Given`) for `getCasesFromIds()` / `getIdsFromCases()`.
 - `examples/` — sample enums (`Animal`, `Color`, `Status`), autoloaded as `Leocello\SweetEnum\Examples\`; used as fixtures by tests.
 - `tests/Feature`, `tests/Unit` — Pest tests.
 - `resources/boost/skills/sweet-enum-development/SKILL.md` — **consumer-facing** Laravel Boost skill shipped with the package. Not for contributors; keep it accurate to the public API.
@@ -28,7 +29,7 @@ vendor/bin/pest --filter "name"   # single test
 - Properties are read through `__call`: case-class method first, then `#[SweetCase]` custom value, then computed field, else `null` (or the default; `strict: true` throws).
 - Attribute/custom data is cached in function-level `static` variables inside the trait's static methods (one cache per using enum). Don't replace with instance state — enums can't hold it.
 - `toArray()` accepts `SweetFields|array|string`. The string path (`FIELDS_*`) is legacy; new code uses `SweetFields`. Any change to field presets must be made in **both** branches until the constants are removed.
-- `isOn: false` hides a case from `getCases()`, `getCasesInfo()`, `map`, `reduce`, `foreach`, `getRandomCase` unless `$onlyActive = false`.
+- `isOn: false` hides a case from `getCases()`, `getCasesInfo()`, `map`, `reduce`, `foreach`, `filter`, `find`, `sort`, `getRandomCase` unless `$onlyActive = false`. `getCasesFromIds()` always includes them (explicit IDs).
 
 ## Conventions
 

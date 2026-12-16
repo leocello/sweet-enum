@@ -13,4 +13,4 @@ description: Add or change a feature of the sweet-enum library itself (trait met
 6. **Docs**: README section + `resources/boost/skills/sweet-enum-development/SKILL.md`.
 7. **Verify**: `composer lint && composer test`.
 
-Roadmap candidates: `filter(callback)`, `find(callback)`, `sort(field|callback)` — mirror `map`/`reduce` signatures and honor `$onlyActive`.
+Collection-style methods (`map`, `reduce`, `filter`, `find`, `sort`) honor `$onlyActive`; field-name arguments go through the private `sweetFieldValue()` resolver.

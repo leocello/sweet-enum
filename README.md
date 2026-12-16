@@ -189,6 +189,34 @@ This method returns the default case of the enum. The default case is defined by
 
 This method will return one of the cases of the enum randomly.
 
+#### `::getCasesFromIds(array $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
+
+Returns the cases matching the given IDs. Unknown IDs are ignored and duplicates are returned only once. Inactive cases are included, since they were asked for explicitly.
+
+The order of the result is controlled by `$orderBy`:
+
+- `SweetOrder::Enum` *(default)*: the order the cases are declared in the enum
+- `SweetOrder::Given`: the order of the IDs given
+- a field name (for example `'title'`), sorted like in [`::sort()`](#collection-methods)
+- a comparison callback `fn ($a, $b): int`, like `usort()`
+
+`$direction` accepts `SORT_ASC` (default) or `SORT_DESC`, and applies to any of the above.
+
+```php
+Color::getCasesFromIds(['blue', 'red', 'unknown']);         // [Color::Red, Color::Blue]
+Color::getCasesFromIds(['blue', 'red'], SweetOrder::Given); // [Color::Blue, Color::Red]
+Color::getCasesFromIds(['white', 'red'], 'hex');            // [Color::Red, Color::White]
+```
+
+#### `::getIdsFromCases(array $cases, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
+
+The reverse of `::getCasesFromIds()`: returns the IDs of the given cases, with the same ordering options (`SweetOrder::Given` meaning the order of the cases given). Duplicates are returned only once, and an `\InvalidArgumentException` is thrown if a value is not a case of this enum.
+
+```php
+Color::getIdsFromCases([Color::Blue, Color::Red]);                    // ['red', 'blue']
+Color::getIdsFromCases([Color::Blue, Color::Red], SweetOrder::Given); // ['blue', 'red']
+```
+
 ### Basic enum "properties"
 
 Because PHP doesn't support custom properties for enums, the values are accessed by methods, but we will call them properties as they will return a defined value.
@@ -357,11 +385,30 @@ You can use `SweetEnum` cases as a collection (that is sweet). So some methods c
 Method available:
 
 - `foreach(\Closure $callback, bool $onlyActive = true): void`
-- `map(\Closure $callback, bool $onlyActive = true): array`
-- `reduce(\Closure $callback, bool $onlyActive = true): mixed`
-- filter TODO
-- find TODO
-- sort TODO
+- `map(\Closure $callback, bool $onlyActive = true): array` - returns an array keyed by case ID
+- `reduce(\Closure $callback, mixed $initial = null, bool $onlyActive = true): mixed` - the callback receives the carried value (starting with `$initial`) and the case
+- `filter(\Closure|string $by, mixed $value = null, bool $onlyActive = true): array` - returns the cases for which the callback returns `true`, or whose field `$by` is identical (`===`) to `$value`
+- `find(\Closure|string $by, mixed $value = null, bool $onlyActive = true): ?static` - like `filter()` but returns only the first case found, or `null`
+- `sort(\Closure|string $by, int $direction = SORT_ASC, bool $onlyActive = true): array` - sorts the cases with a comparison callback (like `usort()`) or by the value of field `$by`; `SORT_DESC` reverses the order (callback included)
+
+When a field name is given, it is called as a method on each case, so it can be a basic, custom or computed property, or a case class method. `'value'` reads the backed value of the case.
+
+```php
+$total = Color::reduce(fn (int $count, Color $color) => $count + 1, initial: 0);
+
+Color::filter(fn (Color $color) => str_contains($color->title(), 'color')); // [Color::Red, Color::Green, Color::Blue]
+Status::filter('color', 'green');                                            // [Status::Active]
+
+Color::find('hex', '#0000FF');                    // Color::Blue
+Color::find('hex', '#FFFF00');                    // null (Yellow is inactive)
+Color::find('hex', '#FFFF00', onlyActive: false); // Color::Yellow
+
+Color::sort('title');                             // sorted by title, ascending
+Color::sort('hex', SORT_DESC);                    // sorted by hex, descending
+Color::sort(fn (Color $a, Color $b) => $a->rgb()[0] <=> $b->rgb()[0]);
+```
+
+Since `reduce()`, `filter()` and `find()` take another value as their second argument, prefer the named argument `onlyActive:` with them (for `filter()` and `find()` with a callback, it is the only way).
 
 ---
 

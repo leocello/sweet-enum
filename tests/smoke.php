@@ -30,6 +30,7 @@ use Leocello\SweetEnum\Examples\Animal\Animal;
 use Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass;
 use Leocello\SweetEnum\Examples\Color\Color;
 use Leocello\SweetEnum\SweetFields;
+use Leocello\SweetEnum\SweetOrder;
 
 $failures = [];
 $total = 0;
@@ -108,6 +109,16 @@ check('foreach', function () {
 });
 check('map keyed by id', fn () => Color::map(fn (Color $c) => $c->title())['red'] === 'Red color');
 check('reduce', fn () => Color::reduce(fn (?string $carry, Color $c) => ($carry ? $carry.',' : '').$c->id()) === implode(',', array_map(fn (Color $c) => $c->id(), Color::getCases())));
+
+check('reduce initial value', fn () => Color::reduce(fn (int $n) => $n + 1, initial: 0) === 5 && Color::reduce(fn (int $n) => $n + 1, 0, false) === 6);
+check('sort by field', fn () => Color::sort('hex') === [Color::Black, Color::Blue, Color::Green, Color::Red, Color::White] && Color::sort('hex', SORT_DESC)[0] === Color::White);
+check('sort by callback', fn () => Color::sort(fn (Color $a, Color $b) => $a->id() <=> $b->id()) === Color::sort('value'));
+check('sort invalid direction throws', fn () => throws(InvalidArgumentException::class, fn () => Color::sort('hex', 99)));
+check('filter', fn () => Color::filter('test', '') === [Color::Black] && Color::filter(fn (Color $c) => $c->hex() === '#FFFF00', onlyActive: false) === [Color::Yellow]);
+check('find', fn () => Color::find('hex', '#0000FF') === Color::Blue && Color::find('hex', '#FFFF00') === null && Color::find('hex', '#FFFF00', onlyActive: false) === Color::Yellow);
+check('getCasesFromIds', fn () => Color::getCasesFromIds(['blue', 'nope', 'red']) === [Color::Red, Color::Blue] && Color::getCasesFromIds(['blue', 'red'], SweetOrder::Given) === [Color::Blue, Color::Red]);
+check('getIdsFromCases', fn () => Color::getIdsFromCases([Color::Blue, Color::Red]) === ['red', 'blue'] && Color::getIdsFromCases([Color::Blue, Color::Red], SweetOrder::Given) === ['blue', 'red']);
+check('getIdsFromCases invalid type throws', fn () => throws(InvalidArgumentException::class, fn () => Color::getIdsFromCases([Animal::Dog])));
 
 // Case classes
 check('case class name/instance', fn () => Animal::Cat->hasClass() && Animal::Cat->getClassName() === AnimalCatCaseClass::class && Animal::Cat->getClassInstance() instanceof AnimalCatCaseClass);
