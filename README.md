@@ -22,7 +22,7 @@ composer require leocello/sweet-enum
 
 Also, it provides some cool methods to allow you to iterate among the cases as if it was a collection to help your whole application's code readability.
 
-To make it happen, it requires the enum to implement the interface `SweetEnumContract` and use the trait `SweetEnum`. Also, for each case, you need to add the attribute `SweetCase` with its properties. This is how a simple `SweetEnum` with a custom property looks like:
+To make it happen, it requires the enum to implement the interface `SweetEnumContract` and use the trait `SweetEnum`. Also, for each case, you can add the attribute `SweetCase` with its properties (a case without it uses the default values). This is how a simple `SweetEnum` with a custom property looks like:
 
 ```php
 use Leocello\SweetEnum\SweetCase;
@@ -187,7 +187,7 @@ This method returns the default case of the enum. The default case is defined by
 
 #### `::getRandomCase(bool $onlyActive = true): static`
 
-This method will return one of the cases of the enum randomly.
+This method will return one of the cases of the enum randomly. An `\InvalidArgumentException` is thrown if there are no cases to pick from (e.g. all cases are inactive).
 
 #### `::getCasesFromIds(array $ids, SweetOrder|\Closure|string $orderBy = SweetOrder::Enum, int $direction = SORT_ASC): array`
 
@@ -391,7 +391,7 @@ Method available:
 - `find(\Closure|string $by, mixed $value = null, bool $onlyActive = true): ?static` - like `filter()` but returns only the first case found, or `null`
 - `sort(\Closure|string $by, int $direction = SORT_ASC, bool $onlyActive = true): array` - sorts the cases with a comparison callback (like `usort()`) or by the value of field `$by`; `SORT_DESC` reverses the order (callback included)
 
-When a field name is given, it is called as a method on each case, so it can be a basic, custom or computed property, or a case class method. `'value'` reads the backed value of the case.
+When a field name is given, it is called as a method on each case, so it can be a basic, custom or computed property, or a case class method. `'value'` reads the backed value of the case. When sorting by a field holding enum cases, they are compared by their backed value (or name).
 
 ```php
 $total = Color::reduce(fn (int $count, Color $color) => $count + 1, initial: 0);

@@ -29,6 +29,9 @@ spl_autoload_register(function (string $class): void {
 use Leocello\SweetEnum\Examples\Animal\Animal;
 use Leocello\SweetEnum\Examples\Animal\AnimalCatCaseClass;
 use Leocello\SweetEnum\Examples\Color\Color;
+use Leocello\SweetEnum\Examples\Plan\Plan;
+use Leocello\SweetEnum\Examples\Size\Size;
+use Leocello\SweetEnum\Examples\Status\Status;
 use Leocello\SweetEnum\SweetFields;
 use Leocello\SweetEnum\SweetOrder;
 
@@ -124,6 +127,15 @@ check('getIdsFromCases invalid type throws', fn () => throws(InvalidArgumentExce
 check('case class name/instance', fn () => Animal::Cat->hasClass() && Animal::Cat->getClassName() === AnimalCatCaseClass::class && Animal::Cat->getClassInstance() instanceof AnimalCatCaseClass);
 check('case class method via enum', fn () => Animal::Cat->meow() === 'Meow!' && Animal::Cat->doesEat(Animal::Mouse) && ! Animal::Cat->doesEat(Animal::Dog));
 check('default case class', fn () => Animal::Sheep->hasClass() && Animal::Sheep->getClassName() === Animal::DEFAULT_CASE_CLASS);
+
+// Edge cases
+check('case without attribute', fn () => Size::Large->title() === 'Large' && Size::Large->isOn() && Size::Large->label() === null && count(Size::getCases()) === 3);
+check('computed field reading missing property', fn () => Size::Large->shortLabel() === '' && Size::Small->shortLabel() === 'S');
+check('non-public case class method ignored', fn () => Size::Small->label() === 'Small');
+check('getRandomCase without cases throws', fn () => throws(InvalidArgumentException::class, fn () => Plan::getRandomCase()));
+check('getCasesFromIds int-backed', fn () => Size::getCasesFromIds(['abc', 2]) === [Size::Medium]);
+check('sort by enum field', fn () => Status::sort('color') === [Status::Active, Status::Inactive] && Status::sort('color', SORT_DESC) === [Status::Inactive, Status::Active]);
+check('is with non-case throws', fn () => throws(InvalidArgumentException::class, fn () => Color::Red->is(['red'])));
 
 if ($failures) {
     fwrite(STDERR, sprintf("FAILED %d/%d checks on PHP %s:\n - %s\n", count($failures), $total, PHP_VERSION, implode("\n - ", $failures)));

@@ -19,7 +19,7 @@ vendor/bin/pest --filter "name"   # single test
 - `src/SweetCaseClass.php` — abstract base for per-case classes (receives the case as `$this->case`).
 - `src/SweetFields.php` — enum of `toArray()` field presets (`Original`, `Basic`, `BasicWithStatus`, `Sweet`, `Full`).
 - `src/SweetOrder.php` — enum of ordering options (`Enum`, `Given`) for `getCasesFromIds()` / `getIdsFromCases()`.
-- `examples/` — sample enums (`Animal`, `Color`, `Status`), autoloaded as `Leocello\SweetEnum\Examples\`; used as fixtures by tests.
+- `examples/` — sample enums (`Animal`, `Color`, `Status`, `Size` (int-backed, edge cases), `Plan` (all inactive)), autoloaded as `Leocello\SweetEnum\Examples\`; used as fixtures by tests.
 - `tests/Feature`, `tests/Unit` — Pest tests.
 - `resources/boost/skills/sweet-enum-development/SKILL.md` — **consumer-facing** Laravel Boost skill shipped with the package. Not for contributors; keep it accurate to the public API.
 - `.claude/` — contributor guidance (rules, skills, commands) for this repo.
