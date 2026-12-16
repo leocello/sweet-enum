@@ -1,5 +1,9 @@
 # dev-main
 
+- [CHORE] Alias `dev-main` as `2.0.x-dev`
+
+# v1.0.0
+
 - [FEAT] Add `filter()` to get cases by callback or field value (#16)
 - [FEAT] Add `find()` to get the first case by callback or field value (#17)
 - [FEAT] Add `sort()` to sort cases by callback or field (#13)
@@ -27,7 +31,7 @@
 - [PERF] Cache case class instances and method reflection
 - [DOCS] Document new collection methods in README and Boost skill
 - [DOCS] Add contributor guidance (`CLAUDE.md`, `.claude/`)
-- [DOCS] Add CHANGELOG and UPGRADE guide
+- [DOCS] Add CHANGELOG and UPGRADE guide ([UPGRADE.md](UPGRADE.md))
 - [DOCS] Add requirements to README
 - [CHORE] Add CI workflow running Pint and tests on PHP 8.1 to 8.5
 - [CHORE] Add dependency-free smoke test for PHP 8.1
