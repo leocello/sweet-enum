@@ -4,6 +4,7 @@ use Leocello\SweetEnum\Examples\Color\Color;
 use Leocello\SweetEnum\Examples\Plan\Plan;
 use Leocello\SweetEnum\Examples\Size\Size;
 use Leocello\SweetEnum\Examples\Status\Status;
+use Leocello\SweetEnum\SweetEnum;
 use Leocello\SweetEnum\SweetEnumContract;
 use Leocello\SweetEnum\SweetFields;
 
@@ -96,6 +97,17 @@ describe('Int-backed enums support', function () {
 describe('SweetEnumContract', function () {
     it('can only be implemented by backed enums', function () {
         expect(is_subclass_of(SweetEnumContract::class, BackedEnum::class))->toBeTrue();
+    });
+
+    it('declares every public method of the trait', function () {
+        $traitMethods = array_map(fn (ReflectionMethod $method) => $method->name, array_filter(
+            (new ReflectionClass(SweetEnum::class))->getMethods(ReflectionMethod::IS_PUBLIC),
+            fn (ReflectionMethod $method) => $method->name !== '__call',
+        ));
+
+        foreach ($traitMethods as $method) {
+            expect(method_exists(SweetEnumContract::class, $method))->toBeTrue("SweetEnumContract doesn't declare {$method}()");
+        }
     });
 });
 

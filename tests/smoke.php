@@ -33,6 +33,8 @@ use Leocello\SweetEnum\Examples\Color\Color;
 use Leocello\SweetEnum\Examples\Plan\Plan;
 use Leocello\SweetEnum\Examples\Size\Size;
 use Leocello\SweetEnum\Examples\Status\Status;
+use Leocello\SweetEnum\SweetEnum;
+use Leocello\SweetEnum\SweetEnumContract;
 use Leocello\SweetEnum\SweetFields;
 use Leocello\SweetEnum\SweetOrder;
 
@@ -134,6 +136,15 @@ check('case without attribute', fn () => Size::Large->title() === 'Large' && Siz
 check('computed field reading missing property', fn () => Size::Large->shortLabel() === '' && Size::Small->shortLabel() === 'S');
 check('non-public case class method ignored', fn () => Size::Small->label() === 'Small');
 check('getRandomCase without cases throws', fn () => throws(InvalidArgumentException::class, fn () => Plan::getRandomCase()));
+check('contract declares the trait methods', function () {
+    foreach ((new ReflectionClass(SweetEnum::class))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
+        if ($method->name !== '__call' && ! method_exists(SweetEnumContract::class, $method->name)) {
+            return false;
+        }
+    }
+
+    return true;
+});
 check('int-backed IDs', fn () => Size::Medium->id() === 2 && Size::getIdsFromCases([Size::Large]) === [3] && array_keys(Size::getCasesInfo()) === [1, 2, 3]);
 check('case class instance cached', fn () => Animal::Cat->getClassInstance() === Animal::Cat->getClassInstance());
 check('getCasesFromIds int-backed', fn () => Size::getCasesFromIds(['abc', 2]) === [Size::Medium]);

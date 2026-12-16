@@ -15,7 +15,7 @@ vendor/bin/pest --filter "name"   # single test
 ## Layout
 
 - `src/SweetEnum.php` — the trait; ALL behavior lives here (accessors, `toArray`, `getCases*`, `map/reduce/foreach/filter/find/sort`, `__call`).
-- `src/SweetEnumContract.php` — interface (extends `BackedEnum`, `ArrayAccess`): `DEFAULT`, `DEFAULT_CASE_CLASS`, and `@method` tags for the trait's public API (keep them in sync).
+- `src/SweetEnumContract.php` — interface (extends `BackedEnum`, `ArrayAccess`): `DEFAULT`, `DEFAULT_CASE_CLASS`, and every public method of the trait (a test checks none is missing).
 - `src/SweetCase.php` — attribute (`caseClass`, `title`, `isOn`, `...$custom`).
 - `src/SweetCaseClass.php` — abstract base for per-case classes (receives the case as `$this->case`).
 - `src/SweetFields.php` — enum of `toArray()` field presets (`Original`, `Basic`, `BasicWithStatus`, `Sweet`, `Full`).

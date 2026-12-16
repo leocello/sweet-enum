@@ -12,7 +12,7 @@
 - [FEAT] Add `AsSweetEnumCollection` Eloquent cast (optional, requires `illuminate/database`)
 - [FEAT] Read-only array access on cases (`$case['title']`), also used by `data_get()`
 - [FEAT] `getCasesFromIds()`, `getIdsFromCases()` and `is()` accept any iterable
-- [BREAKING] `SweetEnumContract` extends `\ArrayAccess` and `\BackedEnum`
+- [BREAKING] `SweetEnumContract` extends `\ArrayAccess` and `\BackedEnum`, and declares all the trait's public methods
 - [BREAKING] Remove deprecated `FIELDS_*` constants (use `SweetFields`)
 - [BREAKING] `id()` returns the backed value as is (`int` for int-backed enums)
 - [BREAKING] `getClassInstance()` returns one instance per case

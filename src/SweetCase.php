@@ -5,6 +5,7 @@ namespace Leocello\SweetEnum;
 #[\Attribute]
 class SweetCase
 {
+    /** @var class-string<SweetCaseClass>|null */
     public readonly ?string $caseClass;
 
     public readonly ?string $title;
@@ -14,6 +15,9 @@ class SweetCase
     /** @var array<string, mixed> */
     public readonly array $custom;
 
+    /**
+     * @param  class-string<SweetCaseClass>|null  $caseClass
+     */
     public function __construct(
         ?string $caseClass = null,
         ?string $title = null,

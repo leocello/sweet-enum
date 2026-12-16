@@ -62,6 +62,7 @@ It throws an `\InvalidArgumentException` when there are no cases to pick from (e
 ## `SweetEnumContract` extends `\BackedEnum` and `\ArrayAccess`
 
 - Only backed enums can implement it (pure enums never worked with SweetEnum).
+- It declares all the methods of the `SweetEnum` trait. Enums overriding one of them must keep a compatible signature (PHP throws a fatal error otherwise; it was silently allowed before).
 - Cases are read-only `ArrayAccess` (`$case['title']`). An enum implementing `ArrayAccess` itself will conflict with the trait's methods.
 
 ## Case class instances are reused
